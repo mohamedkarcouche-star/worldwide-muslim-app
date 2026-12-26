@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { CITIES } from '../src/lib/cities.ts';
+import { STRINGS } from '../src/lib/i18n.ts';
+import { BOOK_NAMES } from '../src/lib/hadithNames.ts';
+import { angleDelta, distanceToKaabaKm, getSchedule, METHODS, methodForCountry, PRAYERS, qiblaBearing, type MethodId } from '../src/lib/prayer.ts';
+import { fold, matchers } from '../src/lib/text.ts';
+
+const paris = { latitude: 48.8566, longitude: 2.3522, timeZone: 'Europe/Paris', method: 'france12' as const, hanafi: false };
+const hm = (d: Date, timeZone: string) => d.toLocaleTimeString('fr', { hour: '2-digit', minute: '2-digit', timeZone });
+
+test('qibla et distance', () => {
+  assert.ok(Math.abs(qiblaBearing(48.8566, 2.3522) - 119) < 1);
+  assert.ok(Math.abs(qiblaBearing(40.7128, -74.006) - 58.5) < 1);
+  assert.ok(Math.abs(distanceToKaabaKm(48.8566, 2.3522) - 4495) < 30);
+  assert.equal(angleDelta(10, 350), 20);
+  assert.equal(angleDelta(350, 10), -20);
+});
+
+test('horaires ordonnés pour toutes les villes, méthodes et saisons', () => {
+  for (const city of CITIES) for (const method of Object.keys(METHODS) as MethodId[]) for (const month of [0, 3, 5, 8, 11]) {
+    const { today } = getSchedule({ ...city, method, hanafi: false }, new Date(Date.UTC(2026, month, 21, 12)));
+    const times = PRAYERS.map((p) => today[p].getTime());
+    assert.ok(times.every((x, i) => Number.isFinite(x) && (i === 0 || x > times[i - 1])), `${city.name} ${method} ${month}: ${times}`);
+  }
+});
+
+test('horaires valides au-delà du cercle polaire', () => {
+  for (const month of [5, 11]) {
+    const { today } = getSchedule({ latitude: 69.65, longitude: 18.96, timeZone: 'Europe/Oslo', method: 'mwl', hanafi: false }, new Date(Date.UTC(2026, month, 21, 12)));
+    for (const p of PRAYERS) assert.ok(Number.isFinite(today[p].getTime()));
+  }
+});
+
+test('après isha, la prochaine prière est le fajr du lendemain', () => {
+  const s = getSchedule(paris, new Date('2026-12-25T22:30:00Z'));
+  assert.equal(s.next.name, 'fajr');
+  assert.equal(s.next.time.toISOString().slice(0, 10), '2026-12-26');
+  assert.equal(s.current, 'isha');
+  const early = getSchedule(paris, new Date('2026-12-25T03:00:00Z'));
+  assert.deepEqual([early.next.name, early.current], ['fajr', 'isha']);
+});
+
+test('le jour civil est celui du fuseau de la ville', () => {
+  // 20 h UTC le 25 = déjà le 26 à Sydney
+  const sydney = { ...CITIES.find((c) => c.name === 'Sydney')!, method: 'mwl' as const, hanafi: false };
+  const s = getSchedule(sydney, new Date('2026-12-25T20:00:00Z'));
+  assert.equal(s.today.dhuhr.toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }), '2026-12-26');
+  assert.match(hm(s.today.dhuhr, 'Australia/Sydney'), /^12:5|^13:0/);
+});
+
+test('méthode par pays', () => {
+  assert.equal(methodForCountry('FR'), 'france12');
+  assert.equal(methodForCountry('BR'), 'mwl');
+  assert.equal(methodForCountry(null), 'mwl');
+  assert.equal(methodForCountry(null, 'Europe/Paris'), 'france12');
+  assert.equal(methodForCountry('BE', 'Europe/Paris'), 'mwl');
+});
+
+test('Coran complet : 114 sourates, 6236 versets, chaque traduction alignée', () => {
+  const load = (f: string) => JSON.parse(readFileSync(new URL(`../src/data/quran/${f}.json`, import.meta.url), 'utf8')) as string[][];
+  const ar = load('ar');
+  assert.equal(ar.length, 114);
+  assert.equal(ar.flat().length, 6236);
+  assert.ok(!/[\u0656\u0657\u065E]/.test(ar.flat().join('')), 'tanwin non normalisés');
+  assert.ok(ar[1][1].includes('هُد\u08F0ى') && ar[1][254].includes('سِنَة\u08F1'));
+  for (const l of ['ar', 'fr', 'en', 'es', 'tr', 'id', 'ur', 'ru', 'bn', 'zh', 'sv']) {
+    const q = load(l);
+    assert.deepEqual(q.map((s) => s.length), ar.map((s) => s.length), l);
+    assert.ok(q.flat().every((v) => v.trim()), `${l}: verset vide`);
+  }
+});
+
+test('interface : variables présentes partout', () => {
+  const vars = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join();
+  for (const [l, table] of Object.entries(STRINGS)) for (const [k, v] of Object.entries(table))
+    assert.equal(vars(v), vars(STRINGS.fr[k as keyof typeof STRINGS.fr]), `${l}.${k}`);
+});
+
+test('hadiths : recueils complets, langues alignées, livres nommés', () => {
+  const load = (f: string) => JSON.parse(readFileSync(new URL(`../src/data/hadith/${f}.json`, import.meta.url), 'utf8'));
+  for (const [id, count, books, last] of [['bukhari', 7580, 97, 7563], ['muslim', 7360, 57, 7563]] as const) {
+    const index = load(`${id}/index`) as { id: number; n: (number | string)[]; ref: string[] }[];
+    const numbers = index.flatMap((b) => b.n);
+    assert.deepEqual([index.length, numbers.length, new Set(numbers).size, numbers.at(-1)], [books, count, count, last]);
+    assert.deepEqual([BOOK_NAMES[id].fr.length, BOOK_NAMES[id].ar.length], [books, books]);
+    const flat = numbers.map((n) => parseInt(String(n), 10));
+    assert.ok(flat.every((n, i) => i === 0 || n >= flat[i - 1]), `${id}: ordre`);
+    for (const l of ['ar', 'fr', 'en']) assert.deepEqual((load(`${id}/${l}`) as string[][]).map((b) => b.length), index.map((b) => b.n.length));
+    assert.ok((load(`${id}/ar`) as string[][]).flat().every(Boolean));
+  }
+  assert.equal((load('muslim/index') as { id: number; ref: string[] }[]).find((b) => b.id === 1)!.ref[0], '8a');
+});
+
+test('recherche : accents et voyelles arabes ignorés', () => {
+  assert.equal(fold('Prière, À l’aube'), 'priere a l aube');
+  assert.ok(fold('إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ').includes(fold('انما الاعمال بالنيات')));
+});
+
+test('recherche rapide : mêmes résultats que la comparaison simplifiée', () => {
+  const load = (f: string) => (JSON.parse(readFileSync(new URL(`../src/data/hadith/bukhari/${f}.json`, import.meta.url), 'utf8')) as string[][]).flat();
+  const cases: [string, string][] = [['ar', 'انما الاعمال بالنيات'], ['ar', 'رمضان'], ['ar', 'الصلاة'], ['fr', 'priere aube'], ['fr', 'Prophète'], ['en', 'fasting']];
+  for (const [lang, query] of cases) {
+    const words = fold(query).split(' ');
+    const slow = load(lang).filter((x) => { const f = fold(x); return words.every((w) => f.includes(w)); }).length;
+    const m = matchers(query);
+    assert.equal(load(lang).filter((x) => m.every((r) => r.test(x))).length, slow, query);
+    assert.ok(slow > 0, query);
+  }
+});

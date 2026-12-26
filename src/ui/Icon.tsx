@@ -1,0 +1,19 @@
+import Svg, { Path } from 'react-native-svg';
+
+const PATHS = {
+  prayer: 'M12 2.5c2.5 2.6 6 4.4 6 8.2H6c0-3.8 3.500-5.600 6-8.200zM4 10.700h16M5.500 10.700V21h13V10.700M9.500 21v-4.500a2.500 2.500 0 0 1 5 0V21',
+  quran: 'M12 6.500C10 5 7 4.500 3.500 4.500v14c3.500 0 6.500.500 8.500 2 2-1.500 5-2 8.500-2v-14c-3.500 0-6.500.500-8.500 2zM12 6.500v14',
+  hadith: 'M7 3.5h11.5v17H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM5 18.5a2 2 0 0 1 2-2h11.5M9 8h6M9 11.500h4',
+  settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
+  back: 'M15 5l-7 7 7 7',
+  check: 'M5 12.500l4.500 4.500L19 7.500',
+  chevron: 'M9 5l7 7-7 7',
+  pin: 'M12 21c4.500-4.700 6.500-8 6.500-11a6.500 6.500 0 0 0-13 0c0 3 2 6.300 6.500 11zM12 12.300a2.300 2.300 0 1 0 0-4.600 2.300 2.300 0 0 0 0 4.600z',
+} as const;
+export function Icon({ name, color, size = 24, flip }: { name: keyof typeof PATHS; color: string; size?: number; flip?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={flip ? { transform: [{ scaleX: -1 }] } : undefined}>
+      <Path d={PATHS[name]} stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
