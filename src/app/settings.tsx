@@ -5,6 +5,8 @@ import { CITIES } from '../lib/cities';
 import { UI_LANGS, type UiLang } from '../lib/i18n';
 import { LANG_NAMES, QURAN_LANGS } from '../lib/languages';
 import { METHODS, type MethodId } from '../lib/prayer';
+import { changeReciter } from '../lib/recitation';
+import { RECITERS, type ReciterId } from '../lib/reciters';
 import { useSettings } from '../lib/settings';
 import { Icon } from '../ui/Icon';
 import { BackBar } from '../ui/kit';
@@ -55,6 +57,9 @@ export default function SettingsScreen() {
           options={Object.entries(UI_LANGS) as [UiLang, string][]} />
         <Picker title={t('quranLanguage')} value={settings.quranLang} onChange={(quranLang) => update({ quranLang })} help={t('translationHelp')}
           options={QURAN_LANGS.map((k) => [k, LANG_NAMES[k]])} />
+        <Picker<ReciterId> title={t('reciter')} value={settings.reciter} help={t('reciterHelp')}
+          onChange={(reciter) => { update({ reciter }); changeReciter(reciter); }}
+          options={(Object.keys(RECITERS) as ReciterId[]).map((k) => [k, settings.lang === 'ar' ? RECITERS[k].ar : RECITERS[k].name])} />
       </ScrollView>
     </SafeAreaView>
   );

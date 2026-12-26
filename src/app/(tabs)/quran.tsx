@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { searchSurahs, SURAHS } from '../../lib/quran';
 import { useSettings } from '../../lib/settings';
-import { ARABIC, useColors } from '../../ui/theme';
+import { ArcadeHeader, StarNumber } from '../../ui/ornaments';
+import { ARABIC, DISPLAY, useColors } from '../../ui/theme';
 
 export default function QuranScreen() {
   const c = useColors();
@@ -16,7 +16,8 @@ export default function QuranScreen() {
   const align = { textAlign: rtl ? 'right' : 'left' } as const;
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+    <View style={{ flex: 1 }}>
+      <ArcadeHeader title={t('tabQuran')} />
       <View style={s.head}>
         <TextInput value={query} onChangeText={setQuery} placeholder={t('search')} accessibilityLabel={t('search')} placeholderTextColor={c.soft}
           autoCorrect={false} style={[s.search, align, { color: c.ink, backgroundColor: c.card, borderColor: c.line }]} />
@@ -34,7 +35,7 @@ export default function QuranScreen() {
         renderItem={({ item }) => (
           <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/surah/[id]', params: { id: item.id } })}
             style={({ pressed }) => [s.item, row, { borderColor: c.line, opacity: pressed ? 0.6 : 1 }]}>
-            <Text style={[s.num, { color: c.accent }]}>{item.id}</Text>
+            <StarNumber n={item.id} />
             <View style={{ flex: 1 }}>
               <Text style={[s.latin, align, { color: c.ink }]}>{item.latin}</Text>
               <Text style={[s.meta, align, { color: c.soft }]}>
@@ -45,19 +46,18 @@ export default function QuranScreen() {
           </Pressable>
         )}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
   head: { padding: 16, gap: 12, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  search: { minHeight: 48, borderRadius: 12, borderWidth: 1, paddingHorizontal: 16, fontSize: 16 },
-  resume: { minHeight: 52, borderRadius: 12, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  search: { minHeight: 48, borderRadius: 24, borderWidth: 1, paddingHorizontal: 20, fontSize: 16 },
+  resume: { minHeight: 52, borderRadius: 24, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   resumeText: { fontSize: 16, fontWeight: '600' },
   list: { paddingHorizontal: 16, paddingBottom: 24, width: '100%', maxWidth: 720, alignSelf: 'center' },
   item: { alignItems: 'center', gap: 14, minHeight: 72, borderBottomWidth: StyleSheet.hairlineWidth },
-  num: { width: 34, fontSize: 16, fontWeight: '600', textAlign: 'center', fontVariant: ['tabular-nums'] },
-  latin: { fontSize: 17, fontWeight: '600' },
+  latin: { fontSize: 18, lineHeight: 26, fontFamily: DISPLAY },
   meta: { fontSize: 14, marginTop: 2 },
   arabic: { fontFamily: ARABIC, fontSize: 21, lineHeight: 44 },
   none: { textAlign: 'center', paddingTop: 40, fontSize: 16 },

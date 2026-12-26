@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { bookName, COLLECTIONS, hadithLang, MAX_RESULTS, searchHadiths, type Book, type CollectionId, type Match } from '../../lib/hadith';
 import { useSettings } from '../../lib/settings';
+import { ArcadeHeader, StarNumber } from '../../ui/ornaments';
 import { useColors } from '../../ui/theme';
 
 export default function HadithScreen() {
@@ -32,7 +32,8 @@ export default function HadithScreen() {
   const open = (book: Book, n?: string) => router.push({ pathname: '/hadith/[collection]/[book]', params: { collection, book: book.id, ...(n ? { n } : {}) } });
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+    <View style={{ flex: 1 }}>
+      <ArcadeHeader title={t('tabHadith')} />
       <View style={s.head}>
         <View style={[s.tabs, row, { backgroundColor: c.card, borderColor: c.line }]}>
           {(Object.keys(COLLECTIONS) as CollectionId[]).map((k) => {
@@ -69,7 +70,7 @@ export default function HadithScreen() {
           renderItem={({ item }) => (
             <Pressable accessibilityRole="button" onPress={() => open(item)}
               style={({ pressed }) => [s.item, row, { borderColor: c.line, opacity: pressed ? 0.6 : 1 }]}>
-              <Text style={[s.num, { color: c.accent }]}>{item.id || '–'}</Text>
+              <StarNumber n={item.id || '–'} />
               <View style={{ flex: 1 }}>
                 <Text style={[s.name, align, { color: c.ink }]}>{bookName(collection, item, settings.lang)}</Text>
                 <Text style={[s.meta, align, { color: c.soft }]}>{t('hadiths', { n: item.n.length })}</Text>
@@ -78,19 +79,18 @@ export default function HadithScreen() {
           )}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
   head: { padding: 16, gap: 12, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  tabs: { borderRadius: 12, borderWidth: 1, overflow: 'hidden' },
+  tabs: { borderRadius: 24, borderWidth: 1, overflow: 'hidden' },
   tab: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
-  search: { minHeight: 48, borderRadius: 12, borderWidth: 1, paddingHorizontal: 16, fontSize: 16 },
+  search: { minHeight: 48, borderRadius: 24, borderWidth: 1, paddingHorizontal: 20, fontSize: 16 },
   list: { paddingHorizontal: 16, paddingBottom: 24, width: '100%', maxWidth: 720, alignSelf: 'center' },
   item: { alignItems: 'center', gap: 14, minHeight: 68, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  num: { width: 34, fontSize: 16, fontWeight: '600', textAlign: 'center', fontVariant: ['tabular-nums'] },
-  name: { fontSize: 17, fontWeight: '600', lineHeight: 24 },
+  name: { fontSize: 17, lineHeight: 24, fontWeight: '600' },
   meta: { fontSize: 14, marginTop: 2 },
   result: { gap: 6, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   snippet: { fontSize: 16, lineHeight: 23 },

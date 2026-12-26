@@ -29,6 +29,10 @@ WEB_BASE=/worldwide-muslim-app npm run build:web   # résultat dans dist/
 
 `WEB_BASE` est le nom du dépôt pour GitHub Pages, ou vide à la racine d'un domaine. Le site doit être en `https` (exigé pour le GPS et la boussole). Sur iPhone : Safari, Partager, Sur l'écran d'accueil. Après une première ouverture en ligne, l'app marche hors ligne ; le Coran en français et en anglais et les hadiths sont téléchargés d'avance, les autres traductions à la première lecture.
 
+## Récitation et tasbeeh
+
+La récitation (Al-Sudais, Al-Muaiqly) est lue verset par verset depuis everyayah.com ; elle demande une connexion. Les voix se règlent dans `src/lib/reciters.ts`. Le tasbeeh est enregistré sur le téléphone.
+
 ## Vérifier
 
 ```bash

@@ -11,7 +11,7 @@ execFileSync('npx', ['expo', 'export', '--platform', 'web', '--clear', '--output
 copyFileSync(new URL('../assets/icon.png', import.meta.url), join(dist, 'icon.png'));
 writeFileSync(join(dist, 'manifest.webmanifest'), JSON.stringify({
   name: 'Worldwide Muslim App', short_name: 'Muslim App', start_url: `${base}/`, scope: `${base}/`, id: `${base}/`,
-  display: 'standalone', background_color: '#1B2547', theme_color: '#1B2547',
+  display: 'standalone', background_color: '#1A1240', theme_color: '#1A1240',
   icons: [{ src: `${base}/icon.png`, sizes: '1024x1024', type: 'image/png', purpose: 'any' }],
 }));
 
@@ -21,7 +21,7 @@ const head = `
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Muslim App">
-<style>body{background:#F3F5F6}@media(prefers-color-scheme:dark){body{background:#0D1519}}</style>
+<style>body{background:#F1EEF8}@media(prefers-color-scheme:dark){body{background:#120D26}}</style>
 <script>
 if('serviceWorker'in navigator)addEventListener('load',function(){
   navigator.serviceWorker.register('${base}/sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(r){r.active.postMessage('warm')}).catch(function(){});

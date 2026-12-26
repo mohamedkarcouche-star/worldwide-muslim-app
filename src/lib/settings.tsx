@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { STRINGS, translateKey, type StringKey, type UiLang } from './i18n';
 import { QURAN_LANGS, type QuranLang } from './languages';
 import type { MethodId } from './prayer';
+import type { ReciterId } from './reciters';
 
 export interface Settings {
   lang: UiLang;
@@ -11,6 +12,7 @@ export interface Settings {
   showTranslation: boolean;
   method: MethodId | 'auto';
   hanafi: boolean;
+  reciter: ReciterId;
   /** null = GPS */
   city: string | null;
   lastRead: { surah: number; verse: number } | null;
@@ -22,7 +24,7 @@ function defaults(): Settings {
     lang: code in STRINGS ? (code as UiLang) : 'en',
     quranLang: (QURAN_LANGS as readonly string[]).includes(code) ? (code as QuranLang) : code === 'ar' ? 'fr' : 'en',
     showTranslation: code !== 'ar',
-    method: 'auto', hanafi: false, city: null, lastRead: null,
+    method: 'auto', hanafi: false, reciter: 'sudais', city: null, lastRead: null,
   };
 }
 

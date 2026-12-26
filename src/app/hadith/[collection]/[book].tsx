@@ -33,7 +33,7 @@ export default function HadithBookScreen() {
       <BackBar title={bookName(collection, book, settings.lang)} right={<TranslationToggle />} />
       {!hadiths ? <ActivityIndicator style={{ marginTop: 48 }} color={c.accent} /> : (
         <FlatList
-          {...scroll} data={hadiths} keyExtractor={(h) => h.key} initialNumToRender={6} contentContainerStyle={s.list}
+          {...scroll.list} data={hadiths} keyExtractor={(h) => h.key} initialNumToRender={6} contentContainerStyle={s.list}
           ListHeaderComponent={show ? <Text style={[s.note, { color: c.soft, textAlign: rtl ? 'right' : 'left' }]}>{t('hadithNote')}</Text> : undefined}
           renderItem={({ item }) => (
             <View style={[s.item, { borderColor: c.line }]}>

@@ -5,7 +5,23 @@ import { useSettings } from '../lib/settings';
 import { useHeading } from '../lib/useHeading';
 import type { Place } from '../lib/usePlace';
 import { Button } from './kit';
-import { useColors } from './theme';
+import { DISPLAY, GARNET, GOLD, useColors } from './theme';
+
+const FRINGE = Array.from({ length: 9 }, (_, i) => `M${-20 + i * 5} -44v-5M${-20 + i * 5} 44v5`).join('');
+/** Tapis de prière volant : sa niche pointe vers la qibla. */
+function Rug({ glow }: { glow: boolean }) {
+  return (
+    <G>
+      {glow && <Rect x={-31} y={-53} width={62} height={106} rx={12} fill={GOLD} opacity={0.35} />}
+      <Path d={FRINGE} stroke={GOLD} strokeWidth={1.500} strokeLinecap="round" />
+      <Rect x={-23} y={-44} width={46} height={88} rx={2} fill={GARNET} />
+      <Rect x={-19.500} y={-40.500} width={39} height={81} fill="none" stroke={GOLD} strokeWidth={1.200} strokeDasharray="3 2" />
+      <Path d="M-14 35V-10C-14 -22 -5 -23 0 -34C5 -23 14 -22 14 -10V35Z" fill="#3A1654" stroke={GOLD} strokeWidth={1.500} />
+      <Path d="M0 -24V-12M-4 -12H4L6 -4L3 3H-3L-6 -4Z" fill={GOLD} stroke={GOLD} strokeWidth={1} strokeLinejoin="round" />
+      <Path d="M0 12L6 20L0 28L-6 20Z" fill={GOLD} opacity={0.85} />
+    </G>
+  );
+}
 
 export function Qibla({ place, focused }: { place: Place; focused: boolean }) {
   const c = useColors();
@@ -34,10 +50,10 @@ export function Qibla({ place, focused }: { place: Place; focused: boolean }) {
           ))}
           <SvgText y={-56} fontSize={15} fontWeight="600" fill={c.soft} textAnchor="middle">N</SvgText>
           <G transform={`rotate(${bearing})`}>
-            <Line x1={0} y1={30} x2={0} y2={-58} stroke={tint} strokeWidth={4} strokeLinecap="round" />
-            <Circle r={5} fill={tint} />
-            <Rect x={-13} y={-86} width={26} height={26} rx={2} fill={c.ink} stroke={c.card} strokeWidth={2} />
-            <Line x1={-12} y1={-77} x2={12} y2={-77} stroke="#D9A441" strokeWidth={3.5} />
+            <Line x1={0} y1={-46} x2={0} y2={-62} stroke={tint} strokeWidth={2.500} strokeLinecap="round" strokeDasharray="1 6" />
+            <Rug glow={facing} />
+            <Rect x={-13} y={-90} width={26} height={26} rx={2} fill="#17121F" stroke={GOLD} strokeWidth={1.500} />
+            <Line x1={-12} y1={-81} x2={12} y2={-81} stroke={GOLD} strokeWidth={3.500} />
           </G>
         </G>
       </Svg>
@@ -51,8 +67,8 @@ export function Qibla({ place, focused }: { place: Place; focused: boolean }) {
   );
 }
 const s = StyleSheet.create({
-  wrap: { borderRadius: 16, padding: 20, alignItems: 'center', gap: 8 },
-  title: { fontSize: 18, fontWeight: '600' },
+  wrap: { borderRadius: 24, padding: 20, alignItems: 'center', gap: 8 },
+  title: { fontSize: 22, lineHeight: 32, fontFamily: DISPLAY },
   main: { fontSize: 20, fontWeight: '600', textAlign: 'center' },
   sub: { fontSize: 15, textAlign: 'center' },
 });

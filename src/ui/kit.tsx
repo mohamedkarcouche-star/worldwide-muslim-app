@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSettings } from '../lib/settings';
 import { Icon } from './Icon';
-import { useColors } from './theme';
+import { DISPLAY, useColors } from './theme';
 
 export function Button({ label, onPress, kind = 'primary' }: { label: string; onPress: () => void; kind?: 'primary' | 'plain' }) {
   const c = useColors();
@@ -45,9 +45,9 @@ export function TranslationToggle() {
 
 const s = StyleSheet.create({
   toggle: { minHeight: 44, justifyContent: 'center', borderWidth: 1, borderRadius: 22, paddingHorizontal: 14, marginHorizontal: 8 },
-  button: { minHeight: 48, paddingHorizontal: 20, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 48, paddingHorizontal: 20, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
   bar: { alignItems: 'center', minHeight: 52, borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 4 },
   icon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, fontSize: 18, fontWeight: '600' },
+  title: { flex: 1, fontSize: 20, lineHeight: 30, fontFamily: DISPLAY },
 });

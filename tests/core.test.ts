@@ -5,6 +5,8 @@ import { CITIES } from '../src/lib/cities.ts';
 import { STRINGS } from '../src/lib/i18n.ts';
 import { BOOK_NAMES } from '../src/lib/hadithNames.ts';
 import { angleDelta, distanceToKaabaKm, getSchedule, METHODS, methodForCountry, PRAYERS, qiblaBearing, type MethodId } from '../src/lib/prayer.ts';
+import { firstTrack, trackUrl } from '../src/lib/reciters.ts';
+import { current, START, tap, undo, type Tasbeeh } from '../src/lib/tasbeeh.ts';
 import { fold, matchers } from '../src/lib/text.ts';
 
 const paris = { latitude: 48.8566, longitude: 2.3522, timeZone: 'Europe/Paris', method: 'france12' as const, hanafi: false };
@@ -108,4 +110,28 @@ test('recherche rapide : mêmes résultats que la comparaison simplifiée', () =
     assert.equal(load(lang).filter((x) => m.every((r) => r.test(x))).length, slow, query);
     assert.ok(slow > 0, query);
   }
+});
+
+test('récitation : adresses des versets et basmala d’ouverture', () => {
+  assert.equal(trackUrl('sudais', 2, 255), 'https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/002255.mp3');
+  assert.ok(trackUrl('muaiqly', 18, 0).endsWith('/001001.mp3'));
+  assert.deepEqual([1, 2, 9, 114].map(firstTrack), [1, 0, 1, 0]);
+});
+
+test('tasbeeh : 33, 33, 34 après la prière, puis nouvelle série', () => {
+  const run = (t: Tasbeeh, n: number) => Array.from({ length: n }).reduce<Tasbeeh>((x) => tap(x), t);
+  assert.deepEqual(current(run(START, 32)), { dhikr: 'subhanallah', done: 32, of: 33 });
+  assert.deepEqual(current(run(START, 33)), { dhikr: 'alhamdulillah', done: 0, of: 33 });
+  assert.deepEqual(current(run(START, 66)), { dhikr: 'allahuakbar', done: 0, of: 34 });
+  assert.deepEqual(current(run(START, 100)), { dhikr: 'allahuakbar', done: 34, of: 34 });
+  assert.deepEqual([run(START, 100).rounds, run(START, 101).count, run(START, 101).rounds], [1, 1, 1]);
+  assert.deepEqual([undo(run(START, 100)).count, undo(run(START, 100)).rounds, undo(START).count], [99, 0, 0]);
+  const free: Tasbeeh = { mode: 'istighfar', goal: 0, count: 0, rounds: 0 };
+  assert.deepEqual([run(free, 500).count, run(free, 500).rounds], [500, 0]);
+});
+
+test('horaires : la progression va de 0 à 1 entre deux prières, y compris la nuit', () => {
+  const at = (iso: string) => getSchedule(paris, new Date(iso)).progress;
+  const night = ['2026-06-20T22:30:00Z', '2026-06-21T00:00:00Z', '2026-06-21T01:30:00Z'].map(at);
+  assert.ok(night.every((p) => p >= 0 && p <= 1) && night[0] < night[1] && night[1] < night[2], String(night));
 });

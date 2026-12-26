@@ -98,8 +98,10 @@ export function getSchedule(input: PrayerInput, now: Date) {
     ? { name: upcoming, time: today[upcoming] }
     : { name: 'fajr' as PrayerName, time: timesFor(input, civilDate(now, input.timeZone, 1)).fajr };
   // Avant fajr, on est encore dans la période de l'isha.
-  const current = [...PRAYERS].reverse().find((p) => today[p] <= now) ?? 'isha';
-  return { today, next, current };
+  const passed = [...PRAYERS].reverse().find((p) => today[p] <= now);
+  const start = passed ? today[passed] : timesFor(input, civilDate(now, input.timeZone, -1)).isha;
+  const progress = Math.min(1, Math.max(0, (now.getTime() - start.getTime()) / (next.time.getTime() - start.getTime())));
+  return { today, next, current: passed ?? ('isha' as PrayerName), progress };
 }
 
 export const qiblaBearing = (latitude: number, longitude: number) => Qibla(new Coordinates(latitude, longitude));

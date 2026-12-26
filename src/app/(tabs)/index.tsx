@@ -9,7 +9,8 @@ import { usePlace } from '../../lib/usePlace';
 import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/kit';
 import { Qibla } from '../../ui/Qibla';
-import { SKY, useColors } from '../../ui/theme';
+import { Garland, HangingLantern, Lantern, NightCity } from '../../ui/ornaments';
+import { DISPLAY, useColors } from '../../ui/theme';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -45,7 +46,8 @@ export default function PrayerScreen() {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
       {focused && <StatusBar style="light" />}
-      <View style={[s.sky, { backgroundColor: SKY[schedule?.current ?? 'isha'], paddingTop: insets.top + 8 }]}>
+      <View style={[s.sky, { paddingTop: insets.top + 8 }]}>
+        <NightCity period={schedule?.current ?? 'isha'} progress={schedule ? schedule.progress : 0.5} />
         <View style={[s.top, row]}>
           <View style={[s.where, row]}>
             <Icon name="pin" color="#fff" size={20} />
@@ -65,6 +67,9 @@ export default function PrayerScreen() {
         )}
         {schedule ? (
           <View style={s.next}>
+            <Garland />
+            <HangingLantern chain={26} side="left" active={focused} />
+            <HangingLantern chain={62} side="right" active={focused} />
             <Text style={s.nextName}>{t(schedule.next.name)}</Text>
             <Text style={s.nextTime}>{time(schedule.next.time)}</Text>
             <Text style={s.nextIn}>{t('nextIn', { t: countdown })}</Text>
@@ -74,7 +79,7 @@ export default function PrayerScreen() {
 
       <View style={s.body}>
         {error && (
-          <View style={[s.card, { backgroundColor: c.card, gap: 12, paddingVertical: 16 }]}>
+          <View style={[s.card, { backgroundColor: c.card, gap: 12, padding: 18 }]}>
             <Text style={[s.message, align, { color: c.ink }]}>{t(error === 'denied' ? 'locationDenied' : 'locationFailed')}</Text>
             {error === 'denied' && Platform.OS !== 'web'
               ? <Button label={t('openSettings')} onPress={() => Linking.openSettings()} />
@@ -88,8 +93,9 @@ export default function PrayerScreen() {
               {PRAYERS.map((p, i) => {
                 const on = p === schedule.next.name;
                 return (
-                  <View key={p} accessible style={[s.prayer, row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.line }]}>
-                    <Text style={[s.prayerName, { color: on ? c.accent : p === 'sunrise' ? c.soft : c.ink, fontWeight: on ? '700' : '400' }]}>{t(p)}</Text>
+                  <View key={p} accessible style={[s.prayer, row, on && { backgroundColor: c.glow }]}>
+                    <Lantern width={24} lit={on} line={on ? c.accent : c.soft} />
+                    <Text style={[s.prayerName, align, { color: on ? c.accent : p === 'sunrise' ? c.soft : c.ink, fontFamily: on ? DISPLAY : undefined }]}>{t(p)}</Text>
                     <Text style={[s.prayerTime, { color: on ? c.accent : p === 'sunrise' ? c.soft : c.ink, fontWeight: on ? '700' : '500' }]}>{time(schedule.today[p])}</Text>
                   </View>
                 );
@@ -108,22 +114,22 @@ export default function PrayerScreen() {
 }
 
 const s = StyleSheet.create({
-  sky: { paddingHorizontal: 20, paddingBottom: 28 },
+  sky: { paddingHorizontal: 20, paddingBottom: 182, overflow: 'hidden' },
   top: { alignItems: 'center' },
   where: { flex: 1, alignItems: 'center', gap: 8 },
   address: { flex: 1, color: '#fff', fontSize: 16, fontWeight: '600' },
   gear: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   coords: { color: '#fff', opacity: 0.85, fontSize: 13, fontVariant: ['tabular-nums'] },
-  next: { alignItems: 'center', paddingTop: 28 },
-  nextName: { color: '#fff', fontSize: 22, fontWeight: '600' },
-  nextTime: { color: '#fff', fontSize: 68, fontWeight: '300', fontVariant: ['tabular-nums'], letterSpacing: -1 },
+  next: { alignItems: 'center', marginTop: 6, paddingTop: 26, marginHorizontal: -20 },
+  nextName: { color: '#fff', fontSize: 28, lineHeight: 42, fontFamily: DISPLAY },
+  nextTime: { color: '#fff', fontSize: 64, lineHeight: 74, fontWeight: '300', fontVariant: ['tabular-nums'], letterSpacing: -1 },
   nextIn: { color: '#fff', fontSize: 17, fontVariant: ['tabular-nums'] },
   body: { padding: 16, gap: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  card: { borderRadius: 16, paddingHorizontal: 20, paddingVertical: 6 },
+  card: { borderRadius: 24, padding: 6 },
   method: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 20, marginVertical: -8 },
   methodText: { fontSize: 14, lineHeight: 20 },
   message: { fontSize: 16, lineHeight: 23 },
-  prayer: { justifyContent: 'space-between', alignItems: 'center', minHeight: 50 },
-  prayerName: { fontSize: 17 },
+  prayer: { gap: 14, alignItems: 'center', minHeight: 54, borderRadius: 18, paddingHorizontal: 14 },
+  prayerName: { flex: 1, fontSize: 18, lineHeight: 28 },
   prayerTime: { fontSize: 19, fontVariant: ['tabular-nums'] },
 });

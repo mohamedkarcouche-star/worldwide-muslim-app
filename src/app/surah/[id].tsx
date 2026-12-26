@@ -1,11 +1,16 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View, type ListViewToken } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View, type ListViewToken } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isRtl } from '../../lib/languages';
 import { loadText, SURAHS } from '../../lib/quran';
+import { changeReciter, play, toggle, useRecitation } from '../../lib/recitation';
+import { RECITERS, type ReciterId } from '../../lib/reciters';
 import { useSettings } from '../../lib/settings';
-import { BackBar, TranslationToggle } from '../../ui/kit';
+import { Icon } from '../../ui/Icon';
+import { BackBar, Button, TranslationToggle } from '../../ui/kit';
+import { Gate, StarNumber } from '../../ui/ornaments';
+import { PlayerBar } from '../../ui/PlayerBar';
 import { ARABIC, useColors } from '../../ui/theme';
 import { useScrollTo } from '../../ui/useScrollTo';
 
@@ -15,7 +20,8 @@ interface Verse { n: number; ar: string; tr: string }
 export default function SurahScreen() {
   const c = useColors();
   const params = useLocalSearchParams<{ id: string; verse?: string }>();
-  const { settings, update } = useSettings();
+  const { settings, update, t } = useSettings();
+  const rec = useRecitation();
   const surah = SURAHS[Number(params.id) - 1];
   const [verses, setVerses] = useState<Verse[] | null>(null);
   const start = Math.min(Number(params.verse) || 1, surah?.count ?? 1) - 1;
@@ -30,6 +36,12 @@ export default function SurahScreen() {
     return () => { cancelled = true; };
   }, [surah, settings.quranLang]);
 
+  const here = rec.status !== 'idle' && rec.surah === surah?.id;
+  const reciting = here ? rec.verse : null;
+  useEffect(() => {
+    if (reciting && verses) scroll.follow(reciting - 1);
+  }, [reciting]);
+
   const onViewable = useRef(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     const first = viewableItems[0]?.item as Verse | undefined;
     if (first && surah) update({ lastRead: { surah: surah.id, verse: first.n } });
@@ -42,36 +54,60 @@ export default function SurahScreen() {
       <BackBar title={`${surah.id}. ${surah.latin}`} right={<TranslationToggle />} />
       {!verses ? <ActivityIndicator style={{ marginTop: 48 }} color={c.accent} /> : (
         <FlatList
-          {...scroll} data={verses} keyExtractor={(v) => String(v.n)} contentContainerStyle={s.list} initialNumToRender={12}
+          {...scroll.list} data={verses} keyExtractor={(v) => String(v.n)} contentContainerStyle={s.list} initialNumToRender={12}
           onViewableItemsChanged={onViewable} viewabilityConfig={VIEWABILITY}
           ListHeaderComponent={(
             <View style={s.header}>
-              <Text style={[s.name, { color: c.ink }]}>{surah.name}</Text>
-              {surah.id !== 1 && surah.id !== 9 && <Text style={[s.basmala, { color: c.ink }]}>{BASMALA}</Text>}
+              <Gate>
+                <Text style={[s.name, { color: c.ink }]}>{surah.name}</Text>
+                <Text style={{ color: c.soft, fontSize: 15 }}>{t(surah.type === 'meccan' ? 'meccan' : 'medinan')} · {t('verses', { n: surah.count })}</Text>
+              </Gate>
+              <View style={s.voices}>
+                {(Object.keys(RECITERS) as ReciterId[]).map((k) => {
+                  const on = settings.reciter === k;
+                  return (
+                    <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { update({ reciter: k }); changeReciter(k); }}
+                      style={[s.voice, { borderColor: on ? c.accent : c.line, backgroundColor: on ? c.glow : 'transparent' }]}>
+                      <Text style={{ fontSize: 15, textAlign: 'center', fontWeight: on ? '700' : '400', color: on ? c.accent : c.ink }}>{settings.lang === 'ar' ? RECITERS[k].ar : RECITERS[k].name}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {!here && <Button label={t('listen')} onPress={() => play(settings.reciter, surah.id)} />}
+              {surah.id !== 1 && surah.id !== 9 && <Text style={[s.basmala, { color: reciting === 0 ? c.accent : c.ink }]}>{BASMALA}</Text>}
             </View>
           )}
           renderItem={({ item }) => (
-            <View style={[s.verse, { borderColor: c.line }]}>
+            <View style={[s.verse, reciting === item.n && { backgroundColor: c.glow }]}>
               <Text style={[s.ar, { color: c.ink }]}>{item.ar}</Text>
-              <Text style={[s.tr, { color: settings.showTranslation ? c.ink : c.soft, writingDirection: rtlTr ? 'rtl' : 'ltr', textAlign: rtlTr ? 'right' : 'left' }]}>
-                <Text style={{ color: c.accent, fontWeight: '700' }}>{item.n}</Text>
-                {settings.showTranslation ? `  ${item.tr}` : ''}
-              </Text>
+              {settings.showTranslation && <Text style={[s.tr, { color: c.ink, writingDirection: rtlTr ? 'rtl' : 'ltr', textAlign: rtlTr ? 'right' : 'left' }]}>{item.tr}</Text>}
+              <View style={s.tools}>
+                <StarNumber n={item.n} size={38} />
+                <Pressable accessibilityRole="button" accessibilityLabel={t('playVerse', { n: item.n })} style={s.play}
+                  onPress={() => (reciting === item.n ? toggle() : play(settings.reciter, surah.id, item.n))}>
+                  <Icon name={reciting === item.n && rec.status === 'playing' ? 'pause' : 'play'} color={c.accent} size={22} />
+                </Pressable>
+              </View>
             </View>
           )}
         />
       )}
+      <PlayerBar />
     </SafeAreaView>
   );
 }
 const VIEWABILITY = { itemVisiblePercentThreshold: 30, minimumViewTime: 600 };
 
 const s = StyleSheet.create({
-  list: { paddingHorizontal: 20, paddingBottom: 40, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  header: { alignItems: 'center', paddingTop: 16 },
-  name: { fontFamily: ARABIC, fontSize: 32, lineHeight: 68 },
+  list: { paddingHorizontal: 12, paddingBottom: 40, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  header: { alignItems: 'center', paddingTop: 16, paddingBottom: 12, gap: 16 },
+  voices: { flexDirection: 'row', gap: 10, width: '100%' },
+  voice: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  play: { width: 48, height: 44, alignItems: 'center', justifyContent: 'center' },
+  name: { fontFamily: ARABIC, fontSize: 36, lineHeight: 76 },
   basmala: { fontFamily: ARABIC, fontSize: 24, lineHeight: 56, writingDirection: 'rtl' },
-  verse: { paddingVertical: 18, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  verse: { paddingVertical: 14, paddingHorizontal: 12, borderRadius: 18, gap: 10 },
   ar: { fontFamily: ARABIC, fontSize: 27, lineHeight: 64, textAlign: 'right', writingDirection: 'rtl' },
   tr: { fontSize: 17, lineHeight: 26 },
 });

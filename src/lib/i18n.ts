@@ -1,4 +1,5 @@
 const fr = {
+  tabTasbeeh: "Tasbeeh", listen: "Écouter", pause: "Pause", stop: "Arrêter", previous: "Verset précédent", next: "Verset suivant", playVerse: "Écouter le verset {n}", reciter: "Récitateur", reciterHelp: "L'écoute demande une connexion Internet.", audioError: "Lecture impossible. Vérifiez votre connexion, puis réessayez.", afterPrayer: "Après la prière", goal: "Objectif", free: "Libre", reset: "Remettre à zéro", undo: "Annuler un grain", tapToCount: "Touchez pour compter", rounds: "Séries terminées : {n}", complete: "Série terminée",
   enableCompass: "Activer la boussole", compassDenied: "Boussole refusée. Fermez puis rouvrez l'application et autorisez l'accès aux mouvements.",
   tabHadith: "Hadiths", searchHadith: "Mot, phrase ou numéro", hadiths: "{n} hadiths", results: "{n} résultats", noHadith: "Aucun hadith trouvé", hadithNo: "n° {n}", hadithNote: "Traduction indicative, parfois abrégée. En cas de doute, référez-vous au texte arabe et à une personne de science.", noTranslation: "Traduction non disponible pour ce hadith.", quranLanguage: "Traduction du Coran et des hadiths", translationHelp: "Les hadiths sont traduits en français et en anglais. Pour les autres langues, la traduction anglaise s’affiche.",
   tabPrayer: 'Prière', tabQuran: 'Coran', settings: 'Réglages', back: 'Retour',
@@ -16,6 +17,7 @@ const fr = {
 export type Strings = typeof fr;
 export type StringKey = keyof Strings;
 const en: Strings = {
+  tabTasbeeh: "Tasbeeh", listen: "Listen", pause: "Pause", stop: "Stop", previous: "Previous verse", next: "Next verse", playVerse: "Listen to verse {n}", reciter: "Reciter", reciterHelp: "Listening needs an internet connection.", audioError: "Cannot play. Check your connection, then try again.", afterPrayer: "After prayer", goal: "Goal", free: "Open", reset: "Reset", undo: "Undo one bead", tapToCount: "Tap to count", rounds: "Rounds completed: {n}", complete: "Round complete",
   enableCompass: "Turn on compass", compassDenied: "Compass access was denied. Close and reopen the app, then allow motion access.",
   tabHadith: "Hadith", searchHadith: "Word, phrase or number", hadiths: "{n} hadiths", results: "{n} results", noHadith: "No hadith found", hadithNo: "no. {n}", hadithNote: "Indicative translation, sometimes abridged. When in doubt, refer to the Arabic text and to a scholar.", noTranslation: "No translation available for this hadith.", quranLanguage: "Quran and hadith translation", translationHelp: "Hadiths are translated into French and English. For other languages, the English translation is shown.",
   tabPrayer: 'Prayer', tabQuran: 'Quran', settings: 'Settings', back: 'Back',
@@ -31,6 +33,7 @@ const en: Strings = {
   methodHelp: 'Times are calculated. If they differ, follow your mosque or change the method.',
 };
 const ar: Strings = {
+  tabTasbeeh: "التسبيح", listen: "استماع", pause: "إيقاف مؤقت", stop: "إيقاف", previous: "الآية السابقة", next: "الآية التالية", playVerse: "الاستماع إلى الآية {n}", reciter: "القارئ", reciterHelp: "الاستماع يحتاج إلى اتصال بالإنترنت.", audioError: "تعذّر التشغيل. تحقق من الاتصال ثم أعد المحاولة.", afterPrayer: "بعد الصلاة", goal: "الهدف", free: "حر", reset: "تصفير", undo: "تراجع عن حبة", tapToCount: "المس للعد", rounds: "الجولات المكتملة: {n}", complete: "اكتملت الجولة",
   enableCompass: "تشغيل البوصلة", compassDenied: "لم يُسمح بالبوصلة. أغلق التطبيق ثم افتحه واسمح بالوصول إلى الحركة.",
   tabHadith: "الحديث", searchHadith: "كلمة أو جملة أو رقم", hadiths: "{n} حديث", results: "{n} نتيجة", noHadith: "لم يُعثر على حديث", hadithNo: "رقم {n}", hadithNote: "الترجمة تقريبية وقد تكون مختصرة. عند الشك ارجع إلى النص العربي وأهل العلم.", noTranslation: "لا توجد ترجمة لهذا الحديث.", quranLanguage: "ترجمة القرآن والحديث", translationHelp: "الأحاديث مترجمة إلى الفرنسية والإنجليزية. وتظهر الترجمة الإنجليزية لبقية اللغات.",
   tabPrayer: 'الصلاة', tabQuran: 'القرآن', settings: 'الإعدادات', back: 'رجوع',
@@ -45,6 +48,7 @@ const ar: Strings = {
   methodHelp: 'المواقيت محسوبة. عند الاختلاف اتبع مسجدك أو غيّر الطريقة.',
 };
 const es: Strings = {
+  tabTasbeeh: "Tasbih", listen: "Escuchar", pause: "Pausa", stop: "Detener", previous: "Versículo anterior", next: "Versículo siguiente", playVerse: "Escuchar el versículo {n}", reciter: "Recitador", reciterHelp: "Para escuchar se necesita conexión a internet.", audioError: "No se puede reproducir. Comprueba la conexión y reinténtalo.", afterPrayer: "Después de la oración", goal: "Objetivo", free: "Libre", reset: "Poner a cero", undo: "Deshacer una cuenta", tapToCount: "Toca para contar", rounds: "Series completadas: {n}", complete: "Serie completada",
   enableCompass: "Activar la brújula", compassDenied: "Brújula no permitida. Cierra y vuelve a abrir la aplicación y permite el acceso al movimiento.",
   tabHadith: "Hadices", searchHadith: "Palabra, frase o número", hadiths: "{n} hadices", results: "{n} resultados", noHadith: "Ningún hadiz encontrado", hadithNo: "n.º {n}", hadithNote: "Traducción orientativa, a veces abreviada. En caso de duda, consulta el texto árabe y a un sabio.", noTranslation: "Traducción no disponible para este hadiz.", quranLanguage: "Traducción del Corán y los hadices", translationHelp: "Los hadices están traducidos al francés y al inglés. Para los demás idiomas se muestra la traducción inglesa.",
   tabPrayer: 'Oración', tabQuran: 'Corán', settings: 'Ajustes', back: 'Volver',
@@ -59,6 +63,7 @@ const es: Strings = {
   methodHelp: 'Los horarios son calculados. Si difieren, sigue los de tu mezquita o cambia de método.',
 };
 const tr: Strings = {
+  tabTasbeeh: "Tesbih", listen: "Dinle", pause: "Duraklat", stop: "Durdur", previous: "Önceki ayet", next: "Sonraki ayet", playVerse: "{n}. ayeti dinle", reciter: "Kâri", reciterHelp: "Dinlemek için internet bağlantısı gerekir.", audioError: "Çalınamıyor. Bağlantınızı kontrol edip tekrar deneyin.", afterPrayer: "Namazdan sonra", goal: "Hedef", free: "Serbest", reset: "Sıfırla", undo: "Bir tane geri al", tapToCount: "Saymak için dokunun", rounds: "Tamamlanan tur: {n}", complete: "Tur tamamlandı",
   enableCompass: "Pusulayı aç", compassDenied: "Pusula izni verilmedi. Uygulamayı kapatıp yeniden açın ve hareket erişimine izin verin.",
   tabHadith: "Hadis", searchHadith: "Kelime, cümle veya numara", hadiths: "{n} hadis", results: "{n} sonuç", noHadith: "Hadis bulunamadı", hadithNo: "no. {n}", hadithNote: "Çeviri bilgi amaçlıdır, bazen kısaltılmıştır. Şüphede Arapça metne ve bir âlime başvurun.", noTranslation: "Bu hadisin çevirisi yok.", quranLanguage: "Kur’an ve hadis çevirisi", translationHelp: "Hadisler Fransızca ve İngilizceye çevrilmiştir. Diğer dillerde İngilizce çeviri gösterilir.",
   tabPrayer: 'Namaz', tabQuran: 'Kur’an', settings: 'Ayarlar', back: 'Geri',
@@ -73,6 +78,7 @@ const tr: Strings = {
   methodHelp: 'Vakitler hesaplanır. Fark varsa caminizi izleyin veya yöntemi değiştirin.',
 };
 const id: Strings = {
+  tabTasbeeh: "Tasbih", listen: "Dengarkan", pause: "Jeda", stop: "Hentikan", previous: "Ayat sebelumnya", next: "Ayat berikutnya", playVerse: "Dengarkan ayat {n}", reciter: "Qari", reciterHelp: "Mendengarkan memerlukan koneksi internet.", audioError: "Tidak dapat diputar. Periksa koneksi, lalu coba lagi.", afterPrayer: "Setelah salat", goal: "Target", free: "Bebas", reset: "Atur ulang", undo: "Batalkan satu butir", tapToCount: "Ketuk untuk menghitung", rounds: "Putaran selesai: {n}", complete: "Putaran selesai",
   enableCompass: "Aktifkan kompas", compassDenied: "Akses kompas ditolak. Tutup dan buka lagi aplikasi, lalu izinkan akses gerakan.",
   tabHadith: "Hadis", searchHadith: "Kata, frasa, atau nomor", hadiths: "{n} hadis", results: "{n} hasil", noHadith: "Hadis tidak ditemukan", hadithNo: "no. {n}", hadithNote: "Terjemahan bersifat panduan, kadang diringkas. Jika ragu, rujuk teks Arab dan seorang ulama.", noTranslation: "Terjemahan tidak tersedia untuk hadis ini.", quranLanguage: "Terjemahan Al-Qur’an dan hadis", translationHelp: "Hadis diterjemahkan ke bahasa Prancis dan Inggris. Untuk bahasa lain, terjemahan Inggris ditampilkan.",
   tabPrayer: 'Salat', tabQuran: 'Al-Qur’an', settings: 'Pengaturan', back: 'Kembali',

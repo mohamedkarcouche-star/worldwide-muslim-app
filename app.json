@@ -37,6 +37,13 @@
         {
           "locationWhenInUsePermission": "Votre position sert à calculer la qibla et les horaires de prière."
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "scheme": "worldwidemuslim"

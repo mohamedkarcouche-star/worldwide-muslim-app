@@ -9,11 +9,17 @@ const PATHS = {
   check: 'M5 12.500l4.500 4.500L19 7.500',
   chevron: 'M9 5l7 7-7 7',
   pin: 'M12 21c4.500-4.700 6.500-8 6.500-11a6.500 6.500 0 0 0-13 0c0 3 2 6.300 6.500 11zM12 12.300a2.300 2.300 0 1 0 0-4.600 2.300 2.300 0 0 0 0 4.600z',
+  tasbeeh: 'M12 3a6.500 6.500 0 0 1 2 12.700M12 3a6.500 6.500 0 0 0-2 12.700M12 14.500v3M10.500 17.500h3L14.500 21.500h-5zM5.500 7.500h.01M18.500 7.500h.01M5.500 12h.01M18.500 12h.01M12 3h.01',
+  play: 'M8 5.500v13l10.500-6.500z',
+  pause: 'M8.500 5.500v13M15.500 5.500v13',
+  stop: 'M6 6l12 12M18 6L6 18',
+  next: 'M6 6v12l9-6zM18 6v12',
+  undo: 'M8 5L4 9l4 4M4 9h9.500a5.500 5.500 0 0 1 0 11H9',
 } as const;
 export function Icon({ name, color, size = 24, flip }: { name: keyof typeof PATHS; color: string; size?: number; flip?: boolean }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={flip ? { transform: [{ scaleX: -1 }] } : undefined}>
-      <Path d={PATHS[name]} stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={PATHS[name]} stroke={color} strokeWidth={name === 'pause' ? 3 : 1.7} fill={name === 'play' || name === 'next' ? color : 'none'} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
