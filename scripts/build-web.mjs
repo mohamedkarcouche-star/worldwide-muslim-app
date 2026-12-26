@@ -49,12 +49,15 @@ const SHELL='shell-${version}',DATA='data',HOME='${base}/';
 const shell=${urls(shell)};
 const warm=${urls(data)};
 const known=new Set(${urls(files.filter(text))});
-self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL).then(c=>c.addAll([HOME,...shell].map(u=>new Request(u,{cache:'reload'}))))));
+self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL).then(c=>c.addAll([HOME,...shell].map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  for(const k of await caches.keys())if(k.startsWith('shell-')&&k!==SHELL)await caches.delete(k);
+  let update=false;
+  for(const k of await caches.keys())if(k.startsWith('shell-')&&k!==SHELL){update=true;await caches.delete(k);}
   const c=await caches.open(DATA);
   for(const r of await c.keys())if(!known.has(new URL(r.url).pathname))await c.delete(r);
   await self.clients.claim();
+  // Mise à jour : recharge l'app ouverte pour montrer la nouvelle version tout de suite.
+  if(update)for(const w of await self.clients.matchAll({type:'window'}))w.navigate(w.url).catch(()=>{});
 })()));
 // Textes du Coran et des hadiths : téléchargés en arrière-plan, repris à chaque ouverture s'il en manque.
 self.addEventListener('message',e=>{if(e.data==='warm')e.waitUntil((async()=>{
