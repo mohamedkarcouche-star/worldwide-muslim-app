@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { ALERT_PRAYERS, upcomingAlerts } from '../src/lib/alerts.ts';
 import { CITIES } from '../src/lib/cities.ts';
 import { STRINGS } from '../src/lib/i18n.ts';
 import { BOOK_NAMES } from '../src/lib/hadithNames.ts';
@@ -134,4 +135,17 @@ test('horaires : la progression va de 0 à 1 entre deux prières, y compris la n
   const at = (iso: string) => getSchedule(paris, new Date(iso)).progress;
   const night = ['2026-06-20T22:30:00Z', '2026-06-21T00:00:00Z', '2026-06-21T01:30:00Z'].map(at);
   assert.ok(night.every((p) => p >= 0 && p <= 1) && night[0] < night[1] && night[1] < night[2], String(night));
+});
+
+test('alertes : 12 jours dans l’ordre, sans doublon, prières choisies seulement', () => {
+  for (const [now, input] of [['2026-12-26T12:00:00Z', paris], ['2026-03-28T22:30:00Z', paris], ['2026-06-21T23:30:00Z', { ...paris, latitude: 59.91, longitude: 10.75, timeZone: 'Europe/Oslo' }], ['2026-01-01T09:00:00Z', { ...paris, latitude: 21.3, longitude: -157.86, timeZone: 'Pacific/Honolulu' }]] as const) {
+    const at = new Date(now);
+    const all = upcomingAlerts(input, at, ALERT_PRAYERS, 60);
+    assert.equal(all.length, 60);
+    assert.ok(all.every((a, i) => a.time > (i ? all[i - 1].time : at)), now);
+    assert.deepEqual(ALERT_PRAYERS.map((p) => all.filter((a) => a.prayer === p).length), [12, 12, 12, 12, 12], now);
+  }
+  const two = upcomingAlerts(paris, new Date('2026-12-26T12:00:00Z'), ['fajr', 'maghrib'], 4);
+  assert.deepEqual(two.map((a) => a.prayer), ['maghrib', 'fajr', 'maghrib', 'fajr']);
+  assert.deepEqual(upcomingAlerts(paris, new Date(), [], 60), []);
 });

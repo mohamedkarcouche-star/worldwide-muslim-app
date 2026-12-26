@@ -33,6 +33,12 @@ WEB_BASE=/worldwide-muslim-app npm run build:web   # résultat dans dist/
 
 La récitation (Al-Sudais, Al-Muaiqly) est lue verset par verset depuis everyayah.com ; elle demande une connexion. Les voix se règlent dans `src/lib/reciters.ts`. Le tasbeeh est enregistré sur le téléphone.
 
+## Alertes de prière
+
+Sur iOS et Android, l'application programme les 60 prochaines alertes (12 jours) et sonne même fermée. Sur le web, elle sonne seulement quand elle est ouverte. iOS limite les sons de notification à 30 s : l'adhan y est coupé sur une pause.
+
+Enregistrements (CC BY 3.0, volume et format modifiés, extraits pour iOS) : La Mecque, *Adhan, Great Mosque of Mecca*, Seyfula Islam ; Médine, *Call to prayer from the Prophet's Mosque*, ejaz215 ; tous deux sur Wikimedia Commons, repris du projet `othmanben01/mawaqit-salat`.
+
 ## Vérifier
 
 ```bash

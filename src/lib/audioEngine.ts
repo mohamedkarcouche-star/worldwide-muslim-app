@@ -2,10 +2,11 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 
 export type EngineEvent = 'playing' | 'paused' | 'ended' | 'error';
 export interface Engine {
-  load: (url: string, meta: { title: string; artist: string }, next: string | null) => void;
+  load: (source: string | number, meta: { title: string; artist: string }, next: string | null) => void;
   resume: () => void;
   pause: () => void;
   stop: () => void;
+  unlock: () => void;
 }
 
 export function createEngine(emit: (e: EngineEvent) => void): Engine {
@@ -25,9 +26,9 @@ export function createEngine(emit: (e: EngineEvent) => void): Engine {
     return player;
   };
   return {
-    load(url, meta) {
+    load(source, meta) {
       const p = ensure();
-      p.replace({ uri: url });
+      p.replace(typeof source === 'number' ? source : { uri: source });
       p.play();
       p.setActiveForLockScreen(true, meta);
     },
@@ -37,5 +38,6 @@ export function createEngine(emit: (e: EngineEvent) => void): Engine {
       player?.pause();
       player?.setActiveForLockScreen(false);
     },
+    unlock() {},
   };
 }

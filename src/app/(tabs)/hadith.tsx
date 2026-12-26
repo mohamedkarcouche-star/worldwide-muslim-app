@@ -39,7 +39,7 @@ export default function HadithScreen() {
           {(Object.keys(COLLECTIONS) as CollectionId[]).map((k) => {
             const on = k === collection;
             return (
-              <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setCollection(k)}
+              <Pressable key={k} accessibilityRole="tab" aria-selected={on} onPress={() => setCollection(k)}
                 style={[s.tab, on && { backgroundColor: c.accent }]}>
                 <Text style={{ fontSize: 16, fontWeight: '600', color: on ? c.onAccent : c.ink }}>{rtl ? COLLECTIONS[k].ar : COLLECTIONS[k].latin}</Text>
               </Pressable>

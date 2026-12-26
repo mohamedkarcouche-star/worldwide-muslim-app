@@ -61,7 +61,7 @@ export default function TasbeehScreen() {
     else (current(next).done === 0 ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy) : Haptics.selectionAsync()).catch(() => {});
   };
   const chip = (key: string, label: string, on: boolean, onPress: () => void) => (
-    <Pressable key={key} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={onPress}
+    <Pressable key={key} accessibilityRole="radio" aria-checked={on} onPress={onPress}
       style={[s.chip, { borderColor: on ? c.accent : c.line, backgroundColor: on ? c.glow : c.card }]}>
       <Text style={{ fontSize: 15, color: on ? c.accent : c.ink, fontWeight: on ? '700' : '400' }}>{label}</Text>
     </Pressable>

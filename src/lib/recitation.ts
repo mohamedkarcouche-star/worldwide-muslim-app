@@ -43,6 +43,9 @@ export function toggle() {
   else if (state.status === 'paused') { set({ status: 'loading' }); engine.resume(); }
   else { set({ status: 'paused' }); engine.pause(); }
 }
+export function pauseRecitation() {
+  if (state.status === 'playing' || state.status === 'loading') toggle();
+}
 export function stop() {
   set({ status: 'idle' });
   engine.stop();

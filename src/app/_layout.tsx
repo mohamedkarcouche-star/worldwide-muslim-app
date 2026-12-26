@@ -5,6 +5,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SettingsProvider } from '../lib/settings';
+import { AdhanBanner } from '../ui/AdhanBanner';
 import { useColors } from '../ui/theme';
 
 export default function RootLayout() {
@@ -16,6 +17,7 @@ export default function RootLayout() {
       <SettingsProvider>
         <StatusBar style="auto" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }} />
+        <AdhanBanner />
       </SettingsProvider>
     </SafeAreaProvider>
   );

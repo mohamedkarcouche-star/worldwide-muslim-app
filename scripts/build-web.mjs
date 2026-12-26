@@ -66,7 +66,7 @@ self.addEventListener('message',e=>{if(e.data==='warm')e.waitUntil((async()=>{
 })())});
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
-  if(e.request.method!=='GET'||u.origin!==location.origin||!u.pathname.startsWith(HOME))return;
+  if(e.request.method!=='GET'||u.origin!==location.origin||!u.pathname.startsWith(HOME)||/\\.(mp3|wav)$/.test(u.pathname))return;
   if(e.request.mode==='navigate'){e.respondWith(caches.match(HOME).then(r=>r||fetch(e.request)));return;}
   e.respondWith(caches.match(u.pathname).then(hit=>hit||fetch(e.request).then(r=>{
     if(r.ok&&known.has(u.pathname)){const copy=r.clone();e.waitUntil(caches.open(DATA).then(c=>c.put(e.request,copy)));}

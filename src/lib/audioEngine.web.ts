@@ -1,4 +1,7 @@
+import { Asset } from 'expo-asset';
 import type { Engine, EngineEvent } from './audioEngine';
+
+const SILENCE = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
 
 /** Un seul élément audio : Safari n'autorise l'enchaînement que sur celui lancé par un toucher. */
 export function createEngine(emit: (e: EngineEvent) => void): Engine {
@@ -16,16 +19,18 @@ export function createEngine(emit: (e: EngineEvent) => void): Engine {
     audio.addEventListener('pause', () => { if (!audio!.ended) emit('paused'); });
     audio.addEventListener('ended', () => emit('ended'));
     audio.addEventListener('error', () => { if (audio!.getAttribute('src')) emit('error'); });
-    navigator.mediaSession?.setActionHandler('play', play);
-    navigator.mediaSession?.setActionHandler('pause', () => audio?.pause());
     return audio;
   };
   return {
-    load(url, meta, next) {
+    load(source, meta, next) {
       const a = ensure();
-      a.src = url;
+      a.src = typeof source === 'number' ? Asset.fromModule(source).uri : source;
       play();
-      if (navigator.mediaSession) navigator.mediaSession.metadata = new MediaMetadata(meta);
+      if (navigator.mediaSession) {
+        navigator.mediaSession.metadata = new MediaMetadata(meta);
+        navigator.mediaSession.setActionHandler('play', play);
+        navigator.mediaSession.setActionHandler('pause', () => audio?.pause());
+      }
       if (next) {
         preload ??= new Audio();
         preload.preload = 'auto';
@@ -38,6 +43,10 @@ export function createEngine(emit: (e: EngineEvent) => void): Engine {
       audio?.pause();
       audio?.removeAttribute('src');
       preload?.removeAttribute('src');
+    },
+    unlock() {
+      ensure().src = SILENCE;
+      play();
     },
   };
 }

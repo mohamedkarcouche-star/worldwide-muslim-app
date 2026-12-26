@@ -66,7 +66,7 @@ export default function SurahScreen() {
                 {(Object.keys(RECITERS) as ReciterId[]).map((k) => {
                   const on = settings.reciter === k;
                   return (
-                    <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { update({ reciter: k }); changeReciter(k); }}
+                    <Pressable key={k} accessibilityRole="radio" aria-checked={on} onPress={() => { update({ reciter: k }); changeReciter(k); }}
                       style={[s.voice, { borderColor: on ? c.accent : c.line, backgroundColor: on ? c.glow : 'transparent' }]}>
                       <Text style={{ fontSize: 15, textAlign: 'center', fontWeight: on ? '700' : '400', color: on ? c.accent : c.ink }}>{settings.lang === 'ar' ? RECITERS[k].ar : RECITERS[k].name}</Text>
                     </Pressable>

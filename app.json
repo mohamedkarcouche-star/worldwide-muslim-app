@@ -2,7 +2,7 @@
   "expo": {
     "name": "Worldwide Muslim App",
     "slug": "worldwide-muslim-app",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -21,7 +21,12 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.worldwidemuslim.app"
+      "package": "com.worldwidemuslim.app",
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_EXACT_ALARM"
+      ],
+      "versionCode": 2
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -43,6 +48,20 @@
         {
           "microphonePermission": false,
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false,
+          "color": "#F0B84E",
+          "sounds": [
+            "./assets/sounds/prayer_beep.wav",
+            "./assets/sounds/adhan_makkah.mp3",
+            "./assets/sounds/adhan_madinah.mp3",
+            "./assets/sounds/adhan_makkah_short.wav",
+            "./assets/sounds/adhan_madinah_short.wav"
+          ]
         }
       ]
     ],

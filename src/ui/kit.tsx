@@ -36,7 +36,7 @@ export function TranslationToggle() {
   const { settings, update, t } = useSettings();
   const on = settings.showTranslation;
   return (
-    <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} onPress={() => update({ showTranslation: !on })}
+    <Pressable accessibilityRole="switch" aria-checked={on} onPress={() => update({ showTranslation: !on })}
       style={[s.toggle, { borderColor: on ? c.accent : c.line }]}>
       <Text style={{ fontSize: 14, color: on ? c.accent : c.soft }}>{t('showTranslation')}</Text>
     </Pressable>

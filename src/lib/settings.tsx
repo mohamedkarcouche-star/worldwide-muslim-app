@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ALERT_PRAYERS, type AlertSound } from './alerts';
 import { STRINGS, translateKey, type StringKey, type UiLang } from './i18n';
 import { QURAN_LANGS, type QuranLang } from './languages';
-import type { MethodId } from './prayer';
+import type { MethodId, PrayerName } from './prayer';
 import type { ReciterId } from './reciters';
 
 export interface Settings {
@@ -13,6 +14,8 @@ export interface Settings {
   method: MethodId | 'auto';
   hanafi: boolean;
   reciter: ReciterId;
+  alertSound: AlertSound;
+  alertPrayers: PrayerName[];
   /** null = GPS */
   city: string | null;
   lastRead: { surah: number; verse: number } | null;
@@ -24,7 +27,7 @@ function defaults(): Settings {
     lang: code in STRINGS ? (code as UiLang) : 'en',
     quranLang: (QURAN_LANGS as readonly string[]).includes(code) ? (code as QuranLang) : code === 'ar' ? 'fr' : 'en',
     showTranslation: code !== 'ar',
-    method: 'auto', hanafi: false, reciter: 'sudais', city: null, lastRead: null,
+    method: 'auto', hanafi: false, reciter: 'sudais', alertSound: 'off', alertPrayers: [...ALERT_PRAYERS], city: null, lastRead: null,
   };
 }
 

@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSchedule, methodForCountry, METHODS, PRAYERS } from '../../lib/prayer';
+import { ALERT_LABEL } from '../../lib/i18n';
 import { useSettings } from '../../lib/settings';
+import { usePrayerAlerts } from '../../lib/usePrayerAlerts';
 import { usePlace } from '../../lib/usePlace';
 import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/kit';
@@ -28,9 +30,10 @@ export default function PrayerScreen() {
 
   const method = settings.method === 'auto'
     ? methodForCountry(place?.country, place?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone) : settings.method;
-  const schedule = place && getSchedule({
-    latitude: place.latitude, longitude: place.longitude, timeZone: place.timeZone, hanafi: settings.hanafi, method,
-  }, now);
+  const input = place && { latitude: place.latitude, longitude: place.longitude, timeZone: place.timeZone, hanafi: settings.hanafi, method };
+  const schedule = input && getSchedule(input, now);
+  usePrayerAlerts(input, now);
+  const alertsOn = settings.alertSound !== 'off';
   const time = (d: Date) => d.toLocaleTimeString(settings.lang, { hour: '2-digit', minute: '2-digit', hourCycle: settings.lang === 'ar' ? 'h23' : undefined, timeZone: place?.timeZone });
   const left = schedule ? Math.max(0, Math.floor((schedule.next.time.getTime() - now.getTime()) / 1000)) : 0;
   const countdown = `${Math.floor(left / 3600)}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`;
@@ -96,6 +99,7 @@ export default function PrayerScreen() {
                   <View key={p} accessible style={[s.prayer, row, on && { backgroundColor: c.glow }]}>
                     <Lantern width={24} lit={on} line={on ? c.accent : c.soft} />
                     <Text style={[s.prayerName, align, { color: on ? c.accent : p === 'sunrise' ? c.soft : c.ink, fontFamily: on ? DISPLAY : undefined }]}>{t(p)}</Text>
+                    {alertsOn && settings.alertPrayers.includes(p) && <Icon name="bell" size={17} color={on ? c.accent : c.soft} />}
                     <Text style={[s.prayerTime, { color: on ? c.accent : p === 'sunrise' ? c.soft : c.ink, fontWeight: on ? '700' : '500' }]}>{time(schedule.today[p])}</Text>
                   </View>
                 );
@@ -103,6 +107,14 @@ export default function PrayerScreen() {
             </View>
             <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={s.method}>
               <Text style={[s.methodText, align, { color: c.soft }]}>{t('method')} : {METHODS[method].label}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={[s.alert, row, { backgroundColor: c.card }]}>
+              <Icon name="bell" color={c.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={[align, { color: c.ink, fontSize: 17, fontWeight: '600' }]}>{t('alerts')}</Text>
+                <Text style={[align, { color: c.soft, fontSize: 15, marginTop: 2 }]}>{t(ALERT_LABEL[settings.alertSound])}</Text>
+              </View>
+              <Icon name="chevron" color={c.soft} size={20} flip={rtl} />
             </Pressable>
             <Qibla place={place} focused={focused} />
             <Button kind="plain" label={t('mosques')} onPress={openMosques} />
@@ -126,6 +138,7 @@ const s = StyleSheet.create({
   nextIn: { color: '#fff', fontSize: 17, fontVariant: ['tabular-nums'] },
   body: { padding: 16, gap: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
   card: { borderRadius: 24, padding: 6 },
+  alert: { borderRadius: 24, padding: 18, gap: 14, alignItems: 'center' },
   method: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 20, marginVertical: -8 },
   methodText: { fontSize: 14, lineHeight: 20 },
   message: { fontSize: 16, lineHeight: 23 },
