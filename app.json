@@ -2,7 +2,7 @@
   "expo": {
     "name": "Worldwide Muslim App",
     "slug": "worldwide-muslim-app",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -26,7 +26,7 @@
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.USE_EXACT_ALARM"
       ],
-      "versionCode": 6
+      "versionCode": 7
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -37,6 +37,7 @@
       "expo-router",
       "expo-localization",
       "expo-sharing",
+      ["expo-image-picker", { "photosPermission": "Pour choisir la photo ou le dessin de votre décor.", "cameraPermission": false, "microphonePermission": false }],
       "expo-font",
       [
         "expo-location",

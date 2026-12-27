@@ -7,8 +7,8 @@ import { QURAN_LANGS, type QuranLang } from './languages';
 import type { MethodId } from './prayer';
 import { setRepeat } from './recitation';
 import type { ReciterId } from './reciters';
+import { knownScene, type SceneId } from './scenes';
 
-export type SceneId = 'algiers' | 'madinah';
 export interface Settings {
   /** Ville dessinée en décor. */
   scene: SceneId;
@@ -52,7 +52,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         const { alertSound, alertPrayers, ...saved } = raw ? JSON.parse(raw) : {};
-        setSettings({ ...defaults(), ...saved, alerts: migrateAlerts({ alerts: saved.alerts, alertSound, alertPrayers }) });
+        setSettings({ ...defaults(), ...saved, scene: knownScene(saved.scene), alerts: migrateAlerts({ alerts: saved.alerts, alertSound, alertPrayers }) });
       })
       .catch(() => setSettings(defaults()));
   }, []);

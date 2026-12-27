@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,8 +8,8 @@ import { LANG_NAMES, QURAN_LANGS } from '../lib/languages';
 import { METHODS, type MethodId } from '../lib/prayer';
 import { changeReciter } from '../lib/recitation';
 import { RECITERS, type ReciterId } from '../lib/reciters';
-import { useSettings, type SceneId } from '../lib/settings';
-import { SCENES } from '../ui/CityScene';
+import { useSettings } from '../lib/settings';
+import { sceneName } from '../ui/CityScene';
 import { Icon } from '../ui/Icon';
 import { BackBar, Signature } from '../ui/kit';
 import { useColors } from '../ui/theme';
@@ -44,13 +45,18 @@ function Picker<T extends string>({ title, value, options, onChange, help }: {
 
 export default function SettingsScreen() {
   const c = useColors();
-  const { settings, update, t } = useSettings();
+  const { settings, update, t, rtl } = useSettings();
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <BackBar title={t('settings')} />
       <ScrollView contentContainerStyle={s.list}>
-        <Picker<SceneId> title={t('scenery')} value={settings.scene} onChange={(scene) => update({ scene })}
-          options={(Object.keys(SCENES) as SceneId[]).map((k) => [k, t(SCENES[k].label)])} />
+        <Pressable accessibilityRole="button" onPress={() => router.push('/scenery')} style={[s.card, s.row, { backgroundColor: c.card, flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.label, { color: c.soft, textAlign: rtl ? 'right' : 'left' }]}>{t('scenery')}</Text>
+            <Text style={[s.value, { color: c.ink, textAlign: rtl ? 'right' : 'left' }]}>{sceneName(settings.scene, settings.lang)}</Text>
+          </View>
+          <Icon name="chevron" color={c.soft} size={20} flip={rtl} />
+        </Pressable>
         <Picker title={t('location')} value={settings.city ?? 'gps'} onChange={(v) => update({ city: v === 'gps' ? null : v })}
           options={[['gps', t('myPosition')], ...CITIES.map((x): [string, string] => [x.name, x.name])]} />
         <Picker<MethodId | 'auto'> title={t('method')} value={settings.method} onChange={(method) => update({ method })} help={t('methodHelp')}

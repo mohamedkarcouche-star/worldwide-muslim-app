@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -5,12 +6,16 @@ import { makePicture, sharePicture, type Picture } from '../lib/capture';
 import { APP_URL } from '../lib/link';
 import { placeName } from '../lib/placeName';
 import { PRAYERS, type PrayerName } from '../lib/prayer';
-import { useSettings, type SceneId } from '../lib/settings';
+import { useSettings } from '../lib/settings';
 import { useSchedule } from '../lib/useSchedule';
-import { SCENES } from '../ui/CityScene';
+import { useCreation } from '../lib/customScene';
+import { sceneName } from '../ui/CityScene';
 import { BackBar, Button } from '../ui/kit';
 import { SkyCard } from '../ui/SkyCard';
 import { useColors } from '../ui/theme';
+import { WALLPAPER, WallpaperCard } from '../ui/WallpaperCard';
+
+type Format = 'story' | 'wallpaper';
 
 function Chips<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
   const c = useColors();
@@ -28,12 +33,14 @@ function Chips<T extends string>({ value, options, onChange }: { value: T; optio
 
 export default function ShareScreen() {
   const c = useColors();
-  const { settings, update, t, rtl } = useSettings();
+  const { settings, t, rtl } = useSettings();
   const { width } = useWindowDimensions();
   const { place, schedule, time, date } = useSchedule();
   const [chosen, setChosen] = useState<PrayerName | null>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [picture, setPicture] = useState<Picture | null>(null);
+  const [format, setFormat] = useState<Format>('story');
+  const creation = useCreation();
   const [failed, setFailed] = useState(false);
   const card = useRef<HostInstance>(null);
 
@@ -45,14 +52,16 @@ export default function ShareScreen() {
   const minute = at ? Math.floor(at.getTime() / 60_000) : 0;
 
   // Sur le web, l'image est prête d'avance : iPhone n'ouvre le partage que juste après un toucher.
-  const key = label && [label.prayer, label.time, city, settings.scene, settings.lang, size].join('|');
+  const wallpaper = format === 'wallpaper';
+  const make = () => (wallpaper ? makePicture(card, WALLPAPER.width, WALLPAPER.height) : makePicture(card, 1080, 1920));
+  const key = label && [format, creation?.uri.length, label.prayer, label.time, city, settings.scene, settings.lang, size].join('|');
   useEffect(() => {
     setPicture(null);
     setFailed(false);
     if (!key || Platform.OS !== 'web') return;
     let gone = false;
     const id = setTimeout(() => {
-      makePicture(card, 1080, 1920).then((p) => { if (!gone) setPicture(p); }, () => { if (!gone) setFailed(true); });
+      make().then((p) => { if (!gone) setPicture(p); }, () => { if (!gone) setFailed(true); });
     }, 350);
     return () => { gone = true; clearTimeout(id); };
   }, [key]);
@@ -62,7 +71,7 @@ export default function ShareScreen() {
     setFailed(false);
     try {
       const where = city.trim() ? ` · ${city.trim()}` : '';
-      await sharePicture(picture ?? await makePicture(card, 1080, 1920), `${label.prayer} ${label.time}${where}\n${APP_URL}`);
+      await sharePicture(picture ?? await make(), wallpaper ? APP_URL : `${label.prayer} ${label.time}${where}\n${APP_URL}`);
     } catch { setFailed(true); }
   };
   const ready = !!label && (Platform.OS !== 'web' || !!picture);
@@ -73,14 +82,22 @@ export default function ShareScreen() {
       <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
         {label && at && schedule ? (
           <>
-            <SkyCard ref={card} width={size} minute={minute} times={schedule.today} city={city.trim()} {...label} />
+            <Chips<Format> value={format} onChange={setFormat} options={[['story', t('formatStory')], ['wallpaper', t('formatWallpaper')]]} />
+            {wallpaper
+              ? <WallpaperCard ref={card} width={Math.min(size, 290)} minute={minute} times={schedule.today} />
+              : <SkyCard ref={card} width={size} minute={minute} times={schedule.today} city={city.trim()} {...label} />}
             {failed && <Text style={[s.note, { color: c.danger }]}>{t('shareFailed')}</Text>}
-            <View style={{ alignSelf: 'stretch', opacity: ready ? 1 : 0.5 }}><Button label={t(ready ? 'shareButton' : 'preparing')} onPress={() => { if (ready) share(); }} /></View>
+            <View style={{ alignSelf: 'stretch', opacity: ready ? 1 : 0.5 }}><Button label={t(!ready ? 'preparing' : wallpaper ? 'saveWallpaper' : 'shareButton')} onPress={() => { if (ready) share(); }} /></View>
             <Chips value={prayer!} onChange={setChosen} options={PRAYERS.map((p) => [p, t(p)])} />
-            <Chips<SceneId> value={settings.scene} onChange={(scene) => update({ scene })} options={(Object.keys(SCENES) as SceneId[]).map((k) => [k, t(SCENES[k].label)])} />
-            <Text style={[s.label, { color: c.soft, textAlign: rtl ? 'right' : 'left' }]}>{t('cityShown')}</Text>
-            <TextInput value={city} onChangeText={setTyped} maxLength={26} accessibilityLabel={t('cityShown')}
-              style={[s.input, { color: c.ink, borderColor: c.line, backgroundColor: c.card, textAlign: rtl ? 'right' : 'left' }]} />
+            {wallpaper && <Text style={[s.note, { color: c.soft }]}>{t('wallpaperHelp')}</Text>}
+            <View style={{ alignSelf: 'stretch' }}><Button kind="plain" label={`${t('changeScenery')} · ${sceneName(settings.scene, settings.lang)}`} onPress={() => router.push('/scenery')} /></View>
+            {!wallpaper && (
+              <>
+                <Text style={[s.label, { color: c.soft, textAlign: rtl ? 'right' : 'left' }]}>{t('cityShown')}</Text>
+                <TextInput value={city} onChangeText={setTyped} maxLength={26} accessibilityLabel={t('cityShown')}
+                  style={[s.input, { color: c.ink, borderColor: c.line, backgroundColor: c.card, textAlign: rtl ? 'right' : 'left' }]} />
+              </>
+            )}
           </>
         ) : <Text style={[s.note, { color: c.soft }]}>{t('shareNeedsPlace')}</Text>}
       </ScrollView>

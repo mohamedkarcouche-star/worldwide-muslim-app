@@ -183,12 +183,12 @@ function Martyrs({ scene }: { scene: Scene }) {
 }
 
 // Voiliers : départ, bord gauche et bord droit de la route, hauteur sur l'eau, taille, durée de l'aller-retour, houle.
-const FLEET = [
+export const FLEET = [
   { start: 160, left: 118, right: 284, y: 372, z: 0.55, lap: 150000, swell: 5200 },
   { start: 214, left: 132, right: 312, y: 385, z: 0.75, lap: 124000, swell: 6100 },
   { start: 262, left: 128, right: 314, y: 404, z: 1.15, lap: 96000, swell: 7000 },
 ];
-function Sailboat({ boat: b, scale, active, colors }: { boat: (typeof FLEET)[number]; scale: number; active: boolean; colors: SkyColors }) {
+export function Sailboat({ boat: b, scale, active, colors }: { boat: (typeof FLEET)[number]; scale: number; active: boolean; colors: SkyColors }) {
   const route = useLoop(b.lap, active, 0);
   const swell = useLoop(b.swell, active, 0);
   const lap = 2 * (b.right - b.left);
@@ -212,7 +212,7 @@ function Sailboat({ boat: b, scale, active, colors }: { boat: (typeof FLEET)[num
 }
 
 /** Vagues : deux nappes qui glissent l'une contre l'autre. */
-function Waves({ scale, active, color }: { scale: number; active: boolean; color: string }) {
+export function Waves({ scale, active, color }: { scale: number; active: boolean; color: string }) {
   const clock = useLoop(7600, active, 0);
   return (
     <>

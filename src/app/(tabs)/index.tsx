@@ -1,4 +1,4 @@
-import { router, useIsFocused, usePathname } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -23,8 +23,6 @@ export default function PrayerScreen() {
   const scene = Math.min(width, 560);
   const k = scene / W;
   const focused = useIsFocused();
-  // Web : deux décors dans la même page se partageraient leurs dégradés ; celui de l'accueil s'efface quand un autre s'affiche.
-  const elsewhere = ['/share', '/screen'].includes(usePathname()) && Platform.OS === 'web';
   const { t, rtl } = useSettings();
   const { place, error, loading, refresh, now, method, input, schedule, time, countdown } = useSchedule();
   const [open, setOpen] = useState<PrayerName | null>(null);
@@ -60,7 +58,7 @@ export default function PrayerScreen() {
           </Text>
         )}
         <View style={{ width: scene, height: scene * (H / W), alignSelf: 'center' }}>
-          {!elsewhere && <CityScene minute={Math.floor(now.getTime() / 60_000)} times={schedule ? schedule.today : null} active={focused} scale={k} />}
+          <CityScene minute={Math.floor(now.getTime() / 60_000)} times={schedule ? schedule.today : null} active={focused} scale={k} />
           <HangingLantern chain={74 * k} side="left" active={focused} />
           <HangingLantern chain={104 * k} side="right" active={focused} />
           <View style={[s.next, { height: 116 * k }]}>
@@ -96,6 +94,7 @@ export default function PrayerScreen() {
               {!open && <Text style={[s.hint, { color: c.soft }]}>{t('tapPrayer')}</Text>}
             </View>
             <Button label={t('shareSky')} onPress={() => router.push('/share')} />
+            <Button kind="plain" label={t('changeScenery')} onPress={() => router.push('/scenery')} />
             <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={s.method}>
               <Text style={[s.methodText, align, { color: c.soft }]}>{t('method')} : {METHODS[method].label}</Text>
             </Pressable>

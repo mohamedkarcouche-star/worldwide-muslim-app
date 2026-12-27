@@ -1,4 +1,5 @@
 const fr = {
+  changeScenery: "Changer de décor", myCreation: "Ma création", cityOfDay: "Une ville par jour", addCreation: "Ajouter ma photo ou mon dessin", changeCreation: "Changer ma photo ou mon dessin", removeCreation: "Supprimer ma création", creationHelp: "Votre création reste sur votre téléphone : personne d'autre ne la voit, sauf si vous la partagez.", creationFailed: "Cette image n'a pas pu être ajoutée. Essayez-en une autre.", shareOrWallpaper: "Partager ou mettre en fond d'écran", formatStory: "Image à partager", formatWallpaper: "Fond d'écran", saveWallpaper: "Enregistrer le fond d'écran", wallpaperHelp: "Enregistrez l'image dans vos photos, puis choisissez-la comme fond d'écran dans les réglages du téléphone.",
   shareSky: "Partager mon ciel", shareButton: "Partager l'image", preparing: "Préparation de l'image…", shareFailed: "L'image n'a pas pu être partagée. Réessayez.", shareNeedsPlace: "Autorisez d'abord la position ou choisissez une ville dans les réglages.", cityShown: "Ville affichée (vous pouvez la changer ou l'effacer)", tagline: "Horaires · Qibla · Coran · Gratuit", scenery: "Décor", sceneAlgiers: "Alger", sceneMadinah: "Médine", bigScreen: "Grand écran (télé)", fullScreen: "Plein écran", scanMe: "Scannez pour l'avoir sur votre téléphone",
   shortMakkah: "La Mecque", shortMadinah: "Médine",
   repeatVerse: "Répéter chaque verset", tapPrayer: "Touchez une prière pour choisir son alerte", applyAll: "Appliquer à toutes les prières",
@@ -21,6 +22,7 @@ const fr = {
 export type Strings = typeof fr;
 export type StringKey = keyof Strings;
 const en: Strings = {
+  changeScenery: "Change the scenery", myCreation: "My creation", cityOfDay: "A city a day", addCreation: "Add my photo or drawing", changeCreation: "Change my photo or drawing", removeCreation: "Delete my creation", creationHelp: "Your creation stays on your phone: nobody else sees it unless you share it.", creationFailed: "This picture could not be added. Try another one.", shareOrWallpaper: "Share or use as wallpaper", formatStory: "Picture to share", formatWallpaper: "Wallpaper", saveWallpaper: "Save the wallpaper", wallpaperHelp: "Save the picture to your photos, then choose it as wallpaper in your phone settings.",
   shareSky: "Share my sky", shareButton: "Share the picture", preparing: "Preparing the picture…", shareFailed: "The picture could not be shared. Try again.", shareNeedsPlace: "First allow location or choose a city in settings.", cityShown: "City shown (you can change or remove it)", tagline: "Times · Qibla · Quran · Free", scenery: "Scenery", sceneAlgiers: "Algiers", sceneMadinah: "Madinah", bigScreen: "Big screen (TV)", fullScreen: "Full screen", scanMe: "Scan to get it on your phone",
   shortMakkah: "Makkah", shortMadinah: "Madinah",
   repeatVerse: "Repeat each verse", tapPrayer: "Tap a prayer to choose its alert", applyAll: "Apply to all prayers",
@@ -41,6 +43,7 @@ const en: Strings = {
   methodHelp: 'Times are calculated. If they differ, follow your mosque or change the method.',
 };
 const ar: Strings = {
+  changeScenery: "تغيير المشهد", myCreation: "إبداعي", cityOfDay: "مدينة كل يوم", addCreation: "إضافة صورتي أو رسمي", changeCreation: "تغيير صورتي أو رسمي", removeCreation: "حذف إبداعي", creationHelp: "يبقى إبداعك في هاتفك، ولا يراه أحد إلا إذا شاركته.", creationFailed: "تعذّرت إضافة هذه الصورة. جرّب صورة أخرى.", shareOrWallpaper: "مشاركة أو استخدام كخلفية", formatStory: "صورة للمشاركة", formatWallpaper: "خلفية الهاتف", saveWallpaper: "حفظ الخلفية", wallpaperHelp: "احفظ الصورة في صورك ثم اخترها خلفيةً من إعدادات الهاتف.",
   shareSky: "مشاركة سمائي", shareButton: "مشاركة الصورة", preparing: "جارٍ تحضير الصورة…", shareFailed: "تعذّرت مشاركة الصورة. أعد المحاولة.", shareNeedsPlace: "اسمح أولًا بتحديد الموقع أو اختر مدينة من الإعدادات.", cityShown: "المدينة الظاهرة (يمكنك تغييرها أو حذفها)", tagline: "المواقيت · القبلة · القرآن · مجاني", scenery: "المشهد", sceneAlgiers: "الجزائر", sceneMadinah: "المدينة المنورة", bigScreen: "شاشة كبيرة (تلفاز)", fullScreen: "ملء الشاشة", scanMe: "امسح الرمز لتحصل عليه في هاتفك",
   shortMakkah: "مكة", shortMadinah: "المدينة",
   repeatVerse: "تكرار كل آية", tapPrayer: "المس صلاة لاختيار تنبيهها", applyAll: "تطبيق على كل الصلوات",
@@ -60,6 +63,7 @@ const ar: Strings = {
   methodHelp: 'المواقيت محسوبة. عند الاختلاف اتبع مسجدك أو غيّر الطريقة.',
 };
 const es: Strings = {
+  changeScenery: "Cambiar el escenario", myCreation: "Mi creación", cityOfDay: "Una ciudad al día", addCreation: "Añadir mi foto o dibujo", changeCreation: "Cambiar mi foto o dibujo", removeCreation: "Eliminar mi creación", creationHelp: "Tu creación se queda en tu teléfono: nadie más la ve, salvo si la compartes.", creationFailed: "No se pudo añadir esta imagen. Prueba con otra.", shareOrWallpaper: "Compartir o usar como fondo", formatStory: "Imagen para compartir", formatWallpaper: "Fondo de pantalla", saveWallpaper: "Guardar el fondo", wallpaperHelp: "Guarda la imagen en tus fotos y elígela como fondo en los ajustes del teléfono.",
   shareSky: "Compartir mi cielo", shareButton: "Compartir la imagen", preparing: "Preparando la imagen…", shareFailed: "No se pudo compartir la imagen. Inténtalo de nuevo.", shareNeedsPlace: "Primero permite la ubicación o elige una ciudad en los ajustes.", cityShown: "Ciudad mostrada (puedes cambiarla o borrarla)", tagline: "Horarios · Qibla · Corán · Gratis", scenery: "Escenario", sceneAlgiers: "Argel", sceneMadinah: "Medina", bigScreen: "Pantalla grande (TV)", fullScreen: "Pantalla completa", scanMe: "Escanea para tenerla en tu teléfono",
   shortMakkah: "La Meca", shortMadinah: "Medina",
   repeatVerse: "Repetir cada versículo", tapPrayer: "Toca una oración para elegir su aviso", applyAll: "Aplicar a todas las oraciones",
@@ -79,6 +83,7 @@ const es: Strings = {
   methodHelp: 'Los horarios son calculados. Si difieren, sigue los de tu mezquita o cambia de método.',
 };
 const tr: Strings = {
+  changeScenery: "Manzarayı değiştir", myCreation: "Benim eserim", cityOfDay: "Her gün bir şehir", addCreation: "Fotoğrafımı veya çizimimi ekle", changeCreation: "Fotoğrafımı veya çizimimi değiştir", removeCreation: "Eserimi sil", creationHelp: "Eseriniz telefonunuzda kalır: siz paylaşmadıkça kimse görmez.", creationFailed: "Bu resim eklenemedi. Başka bir tane deneyin.", shareOrWallpaper: "Paylaş veya duvar kâğıdı yap", formatStory: "Paylaşılacak resim", formatWallpaper: "Duvar kâğıdı", saveWallpaper: "Duvar kâğıdını kaydet", wallpaperHelp: "Resmi fotoğraflarınıza kaydedin, sonra telefon ayarlarından duvar kâğıdı olarak seçin.",
   shareSky: "Gökyüzümü paylaş", shareButton: "Resmi paylaş", preparing: "Resim hazırlanıyor…", shareFailed: "Resim paylaşılamadı. Tekrar deneyin.", shareNeedsPlace: "Önce konuma izin verin veya ayarlardan bir şehir seçin.", cityShown: "Gösterilen şehir (değiştirebilir veya silebilirsiniz)", tagline: "Vakitler · Kıble · Kur'an · Ücretsiz", scenery: "Manzara", sceneAlgiers: "Cezayir", sceneMadinah: "Medine", bigScreen: "Büyük ekran (TV)", fullScreen: "Tam ekran", scanMe: "Telefonunuza almak için tarayın",
   shortMakkah: "Mekke", shortMadinah: "Medine",
   repeatVerse: "Her ayeti tekrarla", tapPrayer: "Uyarısını seçmek için bir vakte dokunun", applyAll: "Tüm vakitlere uygula",
@@ -98,6 +103,7 @@ const tr: Strings = {
   methodHelp: 'Vakitler hesaplanır. Fark varsa caminizi izleyin veya yöntemi değiştirin.',
 };
 const id: Strings = {
+  changeScenery: "Ganti pemandangan", myCreation: "Karya saya", cityOfDay: "Satu kota setiap hari", addCreation: "Tambahkan foto atau gambar saya", changeCreation: "Ganti foto atau gambar saya", removeCreation: "Hapus karya saya", creationHelp: "Karya Anda tetap di ponsel Anda: tidak ada yang melihatnya kecuali Anda membagikannya.", creationFailed: "Gambar ini tidak dapat ditambahkan. Coba yang lain.", shareOrWallpaper: "Bagikan atau jadikan wallpaper", formatStory: "Gambar untuk dibagikan", formatWallpaper: "Wallpaper", saveWallpaper: "Simpan wallpaper", wallpaperHelp: "Simpan gambar ke foto Anda, lalu pilih sebagai wallpaper di pengaturan ponsel.",
   shareSky: "Bagikan langitku", shareButton: "Bagikan gambar", preparing: "Menyiapkan gambar…", shareFailed: "Gambar tidak dapat dibagikan. Coba lagi.", shareNeedsPlace: "Izinkan lokasi dahulu atau pilih kota di pengaturan.", cityShown: "Kota yang ditampilkan (bisa diubah atau dihapus)", tagline: "Jadwal · Kiblat · Al-Qur'an · Gratis", scenery: "Pemandangan", sceneAlgiers: "Aljir", sceneMadinah: "Madinah", bigScreen: "Layar besar (TV)", fullScreen: "Layar penuh", scanMe: "Pindai untuk memasangnya di ponsel Anda",
   shortMakkah: "Makkah", shortMadinah: "Madinah",
   repeatVerse: "Ulangi setiap ayat", tapPrayer: "Ketuk salat untuk memilih pengingatnya", applyAll: "Terapkan ke semua salat",

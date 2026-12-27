@@ -162,12 +162,13 @@ function Breeze({ active, color }: { active: boolean; color: string }) {
   );
 }
 
-function Sparkles({ strength, active }: { strength: number; active: boolean }) {
+/** Éclats dorés, en groupes qui s'allument tour à tour. */
+export function Sparkles({ strength, active, groups = GLINTS }: { strength: number; active: boolean; groups?: number[][][] }) {
   const clock = useLoop(4800, active, 0);
   return (
     <View style={[StyleSheet.absoluteFill, { opacity: strength }]}>
-      {GLINTS.map((group, g) => {
-        const peak = 0.14 + g * 0.24;
+      {groups.map((group, g) => {
+        const peak = 0.14 + (g % 4) * 0.24;
         const rest = g % 2 ? 0.5 : 0.15;
         return (
           <Animated.View key={g} style={[StyleSheet.absoluteFill, { opacity: clock.interpolate({ inputRange: [0, peak - 0.13, peak, peak + 0.13, 1], outputRange: [rest, 0.1, 1, 0.1, rest] }) }]}>

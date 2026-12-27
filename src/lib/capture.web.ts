@@ -46,7 +46,15 @@ export async function makePicture(view: RefObject<HostInstance | null>, width: n
     ctx.globalAlpha *= Number(css.opacity);
     if (css.overflow === 'hidden' && !svg) { ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip(); }
     if (svg) {
-      if (w && h) ctx.drawImage(await svgImage(el, w * zoom, h * zoom), 0, 0, w, h);
+      const photo = el.querySelector('image')?.getAttribute('href');
+      if (photo && w && h) {
+        // Photo de l'utilisateur : dessinée directement, recadrée au centre.
+        const img = new Image();
+        img.src = photo;
+        await img.decode();
+        const cut = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+        ctx.drawImage(img, (img.naturalWidth - w / cut) / 2, (img.naturalHeight - h / cut) / 2, w / cut, h / cut, 0, 0, w, h);
+      } else if (w && h) ctx.drawImage(await svgImage(el, w * zoom, h * zoom), 0, 0, w, h);
     } else {
       if (css.backgroundColor !== 'rgba(0, 0, 0, 0)') { ctx.fillStyle = css.backgroundColor; ctx.fillRect(0, 0, w, h); }
       if (!el.children.length && el.textContent) {

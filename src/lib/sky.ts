@@ -32,7 +32,7 @@ type Mood = keyof typeof MOODS;
 const DAY = 86_400_000;
 const between = (a: number, b: number, k: number) => a + (b - a) * k;
 const part = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a || 1)));
-function mix(a: string, b: string, k: number) {
+export function mix(a: string, b: string, k: number) {
   const channel = (i: number) => Math.round(between(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), k));
   return `#${[1, 3, 5].map((i) => channel(i).toString(16).padStart(2, '0')).join('')}`;
 }

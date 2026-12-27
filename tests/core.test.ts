@@ -1,3 +1,4 @@
+import { knownScene, SCENES, sceneOfDay } from '../src/lib/scenes.ts';
 import { placeName } from '../src/lib/placeName.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -190,4 +191,12 @@ test('ville affichée au partage : jamais l\'adresse, rien si aucune ville proch
   assert.equal(placeName({ latitude: 47.0, longitude: 3.0, city: 'Nevers' }), 'Nevers');
   assert.equal(placeName(null), '');
   assert.ok(Math.abs(distanceToKaabaKm(48.8566, 2.3522) - 4495) < 40);
+});
+
+test('décors : une ville par jour, toutes distinctes, réglage inconnu ramené à Alger', () => {
+  const noon = Math.floor(new Date(2026, 11, 27, 12).getTime() / 60_000);
+  assert.equal(new Set(SCENES).size, 33);
+  assert.equal(new Set(SCENES.map((_, i) => sceneOfDay(noon + i * 1440))).size, 33);
+  assert.equal(sceneOfDay(noon), sceneOfDay(noon + 600));
+  assert.deepEqual(['paris', 'custom', 'daily', 'atlantis', undefined].map(knownScene), ['paris', 'custom', 'daily', 'algiers', 'algiers']);
 });
