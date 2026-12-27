@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import type { PrayerName } from '../lib/prayer';
 import { roughTimes, sceneAt, type Scene } from '../lib/sky';
@@ -26,28 +26,51 @@ const star8 = (x: number, y: number, r: number) => `${range(16).map((i) => {
   return `${i ? 'L' : 'M'}${(x + d * Math.cos(a)).toFixed(1)} ${(y + d * Math.sin(a)).toFixed(1)}`;
 }).join('')}Z`;
 
-// Minaret : fût carré très élancé, cinq registres d'entrelacs séparés par des galeries vitrées.
-const MX = 272;
-const MW = 28;
-const REGISTERS = range(5).map((i) => 124 + i * 38.6);
-const SHAFT = box(MX, 122, MW, 196);
-const LATTICE = REGISTERS.map((y) => range(4).map((r) => range(3).map((k) => {
-  const [cx, cy] = [MX + 6 + k * 8, y + 6 + r * 7.6];
-  return `M${cx} ${cy - 3.8}L${cx + 4} ${cy}L${cx} ${cy + 3.8}L${cx - 4} ${cy}Z`;
-}).join('')).join('')).join('');
-const GALLERIES = REGISTERS.map((y) => box(MX, y + 34.6, MW, 3)).join('');
-const SLITS = REGISTERS.map((y) => arch(MX + MW / 2, y + 32, 6, 13)).join('');
+// Contours relevés sur une photo de la Djamaa el Djazaïr, vue d'angle.
+const poly = (...pts: number[][]) => `M${pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
+// Minaret : tour carrée, bande d'entrelacs coupée de fenêtres, grand cube de verre au sommet.
+const TOWER_SIDE = poly([98.4, 148], [103.6, 146], [103.6, 262], [98.4, 262]);
+const TOWER_FRONT = box(103.6, 146, 22.7, 116);
+const GLASS_SIDE = poly([98.4, 114.5], [103.6, 112], [103.6, 146], [98.4, 148]);
+const GLASS_FRONT = box(103.6, 112, 22.7, 34);
+const GLASS_GRID = `${range(8).map((i) => `M103.6 ${115.5 + i * 4}h22.7`).join('')}${range(5).map((i) => `M${107.4 + i * 3.8} 112v34`).join('')}`;
+const PANELS = [150, 180.5, 211].map((y) => box(110.2, y, 9.6, 24.5)).join('');
+const PANEL_NET = [150, 180.5, 211].map((y) => range(6).map((k) => `M110.2 ${y + 0.3 + k * 4}l4.8 4l4.8 -4M110.2 ${y + 4.3 + k * 4}l4.800 -4l4.800 4`).join('')).join('');
+const WINDOWS = [174.5, 205].map((y) => box(110.2, y, 9.6, 6)).join('');
+const SIDE_PANELS = box(100, 152, 2.1, 100);
+// Coupole surbaissée, ajourée : nervures et résille calculées sur une demi-sphère.
+const DOME = 'M164.500 242V234A49.500 40 0 0 1 263.500 234V242Z';
+const onDome = (lon: number, lat: number) => `${(214 + 49.5 * Math.cos(lat) * Math.sin(lon)).toFixed(1)} ${(234 - 40 * Math.sin(lat)).toFixed(1)}`;
+const domeLine = (from: number, twist: number) => {
+  const pts = range(15).map((i) => { const lat = (i / 14) * 1.5; return { lon: from + twist * lat, lat }; }).filter(({ lon }) => Math.abs(lon) <= Math.PI / 2);
+  return pts.length > 1 ? `M${pts.map(({ lon, lat }) => onDome(lon, lat)).join('L')}` : '';
+};
+const DOME_NET = range(33).map((i) => domeLine(-3.2 + i * 0.2, 0.9) + domeLine(-3.2 + i * 0.2, -0.9)).join('');
+const DOME_RIBS = [-1.15, -0.5, 0.12, 0.75, 1.3].map((lon) => domeLine(lon, 0.25) + domeLine(lon, -0.25)).join('');
+// Salle de prière : haut bloc de pierre posé sur un socle plus large.
+const HALL_SIDE = poly([82.9, 253.5], [136.2, 220.5], [136.2, 279], [82.9, 278]);
+const HALL_FRONT = poly([136.2, 220.5], [363.4, 243.3], [363.4, 296], [136.2, 279]);
+const FINS = range(6).map((i) => { const x = 88 + i * 8; const y = 253.5 - (x - 82.9) * 0.619; return poly([x, y + 1.5], [x + 3.4, y - 0.4], [x + 1.4, 277]); }).join('');
+const FACETS = range(8).map((i) => { const x = 160 + i * 25; const y = 220.5 + (x - 136.2) * 0.1; return poly([x, y + 1], [x + 3.2, y + 1.3], [x + (i % 2 ? 10 : -5), y + 48]); }).join('');
+const BASE_SIDE = poly([-4, 306.5], [82.9, 275.6], [82.9, 332], [-4, 332]);
+const BASE_FRONT = poly([82.9, 275.6], [136.2, 278], [363.4, 294.3], [363.4, 332], [82.9, 332]);
+const BASE_FINS = range(13).map((i) => { const x = 14 + i * 5.3; return `M${x} ${(306 - (x + 4) * 0.355).toFixed(1)}V${(316 - (x + 4) * 0.2).toFixed(1)}`; }).join('');
+const SMALL_WINDOWS = range(25).map((i) => box(102 + i * 5.9, 311, 2.3, 6)).join('');
+const COURSES = 'M82.900 285L250 299M82.900 306H252M82.900 320H252M137 236L363 258M137 250L363 272M137 264L363 285';
+// Portique : colonnes blanches évasées comme des tulipes.
+const PORTICO = box(253, 295, 94, 36);
+const TULIPS = range(9).map((i) => { const x = 253.500 + i * 11.6; return `M${x - 0.900} 331V311C${x - 1} 303 ${x - 3.600} 299 ${x - 5.800} 295H${x + 5.800}C${x + 3.600} 299 ${x + 1} 303 ${x + 0.900} 311V331Z`; }).join('');
+const tree = (x: number, h: number) => `M${x - 0.7} 332V${332 - h}h1.4V332Z${[[-4, 0, 4.5], [4, -1, 4.5], [0, -5, 5], [-1, 2, 4]].map(([dx, dy, q]) => `M${x + dx - q} ${330 - h + dy}a${q} ${q * 0.8} 0 1 0 ${q * 2} 0a${q} ${q * 0.8} 0 1 0 ${-q * 2} 0Z`).join('')}`;
+const TREES = [tree(74, 21), tree(92, 13), tree(178, 26), tree(191, 21), tree(228, 23), tree(241, 28)].join('');
 
-// Salle de prière : grand volume blanc, colonnes fines, tambour carré et coupole.
-const BAYS = range(12).map((i) => 74 + i * 11.4);
-const COLUMNS = BAYS.concat(74 + 12 * 11.4).map((x) => `M${x - 6.4} 330V300L${x - 9.5} 293H${x - 1.9}L${x - 5} 300V330Z`).join('');
-const DOORS = BAYS.map((x) => arch(x, 330, 7.6, 27)).join('');
-const FRIEZE = range(23).map((i) => { const x = 71 + i * 6; return `M${x} 285.5L${x + 2.6} 288.500L${x} 291.500L${x - 2.600} 288.500Z`; }).join('');
-const DRUM = range(6).map((i) => star8(106 + i * 12, 272, 4.8)).join('');
-const DOME = 'M107 256C105 235 120 222 136 215C152 222 167 235 165 256Z';
-const DOME_NET = ['M136 215C126 228 120 242 120 256', 'M136 215C146 228 152 242 152 256', 'M136 215V256', 'M109 243C124 239 148 239 163 243', 'M117 230C128 227 144 227 155 230',
-  'M108 250L120 236L136 249L152 236L164 250', 'M120 236L136 221L152 236'].join('');
-const COURT = range(5).map((i) => arch(217 + i * 11.5, 330, 8, 17)).join('');
+// Scintillement : éclats posés sur les arêtes, répartis en groupes qui s'allument tour à tour.
+const GLINTS = [
+  [[126, 112, 9], [214, 194, 7], [82, 254, 5], [282, 296, 5], [330, 241, 6], [184, 212, 4]],
+  [[103, 128, 6], [240, 206, 7], [136, 221, 9], [318, 304, 5], [115, 208, 5], [46, 290, 5]],
+  [[115, 177, 7], [196, 199, 5], [172, 226, 5], [262, 232, 7], [259, 297, 5], [110, 253, 5]],
+  [[104, 113, 6], [226, 220, 6], [300, 238, 7], [152, 262, 5], [120, 140, 5], [341, 300, 5]],
+];
+const spark = ([x, y, size]: number[]) => { const q = size * 1.7; return `M${x} ${y - q}Q${x} ${y} ${x + q} ${y}Q${x} ${y} ${x} ${y + q}Q${x} ${y} ${x - q} ${y}Q${x} ${y} ${x} ${y - q}Z`; };
 
 // Alger la Blanche : maisons cubiques de la casbah, étagées sur les collines.
 const hill = (x: number) => 292 - 52 * Math.exp(-(((x - 30) / 70) ** 2)) - 44 * Math.exp(-(((x - 372) / 60) ** 2)) - 14 * Math.exp(-(((x - 215) / 60) ** 2));
@@ -69,7 +92,7 @@ const palm = (x: number, y: number, h: number) => {
     .map(([dx, dy]) => `M${x} ${t}Q${x + dx * 0.55} ${t + dy - 6} ${x + dx} ${t + dy}Q${x + dx * 0.5} ${t + dy - 1.500} ${x} ${t + 2}Z`).join('');
   return `M${x - 1.600} ${y}Q${x + 1} ${y - h / 2} ${x - 0.800} ${t}H${x + 0.800}Q${x + 3} ${y - h / 2} ${x + 1.600} ${y}Z${leaves}`;
 };
-const PALMS = [palm(34, 344, 44), palm(52, 344, 30), palm(330, 344, 34), palm(352, 344, 50), palm(371, 344, 32), palm(238, 340, 22)].join('');
+const PALMS = [palm(32, 344, 40), palm(52, 344, 27), palm(354, 344, 72), palm(379, 344, 56), palm(332, 344, 30)].join('');
 const boat = (x: number, y: number, k: number) =>
   `M${x - 15 * k} ${y}H${x + 16 * k}Q${x + 11 * k} ${y + 6 * k} ${x + 5 * k} ${y + 6 * k}H${x - 8 * k}Q${x - 13 * k} ${y + 5 * k} ${x - 15 * k} ${y}Z`;
 const sail = (x: number, y: number, k: number) => `M${x + 12 * k} ${y - 2 * k}L${x - 10 * k} ${y - 2 * k}Q${x + 4 * k} ${y - 14 * k} ${x + 9 * k} ${y - 34 * k}Q${x + 15 * k} ${y - 16 * k} ${x + 12 * k} ${y - 2 * k}Z`;
@@ -169,59 +192,96 @@ function Orb({ body, progress, horizon }: { body: 'sun' | 'moon'; progress: numb
 
 // ---------- Mosquée ----------
 function Mosque({ scene, id }: { scene: Scene; id: string }) {
-  const { lit, shade } = scene.colors;
+  const { lit, shade, middle, zenith } = scene.colors;
   const fromLeft = scene.progress < 0.5;
   const night = scene.lights;
-  const ink = shade;
-  const face = `url(#${id}face)`;
+  const side = `url(#${id}side)`;
+  const front = `url(#${id}front)`;
   return (
     <G>
       <Defs>
-        <LinearGradient id={`${id}face`} x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor={fromLeft ? lit : shade} /><Stop offset={fromLeft ? '0.55' : '0.45'} stopColor={lit} /><Stop offset="1" stopColor={fromLeft ? shade : lit} />
+        <LinearGradient id={`${id}front`} x1="0" y1="0" x2="1" y2="0.25">
+          <Stop offset="0" stopColor={lit} /><Stop offset="0.45" stopColor={lit} /><Stop offset="1" stopColor={fromLeft ? shade : lit} />
+        </LinearGradient>
+        <LinearGradient id={`${id}side`} x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor={fromLeft ? lit : shade} /><Stop offset="1" stopColor={shade} />
+        </LinearGradient>
+        <LinearGradient id={`${id}glass`} x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#fff" stopOpacity={0.75} /><Stop offset="0.5" stopColor={middle} stopOpacity={0.6} /><Stop offset="1" stopColor={zenith} stopOpacity={0.8} />
         </LinearGradient>
         <LinearGradient id={`${id}up`} x1="0" y1="1" x2="0" y2="0">
-          <Stop offset="0" stopColor="#FFC766" stopOpacity={0.6} /><Stop offset="1" stopColor="#FFC766" stopOpacity={0.05} />
+          <Stop offset="0" stopColor="#FFC766" stopOpacity={0.55} /><Stop offset="1" stopColor="#FFC766" stopOpacity={0.05} />
         </LinearGradient>
       </Defs>
-      {/* Cour et portiques */}
-      <Path d={box(204, 308, 64, 24)} fill={face} /><Path d={box(204, 305, 64, 3)} fill={shade} />
-      <Path d={COURT} fill={night > 0.15 ? GOLD : ink} fillOpacity={night > 0.15 ? 0.45 + night * 0.5 : 0.75} />
-      {/* Salle de prière */}
-      <Path d={box(66, 283, 140, 48)} fill={face} />
-      <Path d={DOORS} fill={ink} /><Path d={DOORS} fill="#FFC75A" opacity={night} />
-      <Path d={COLUMNS} fill={lit} stroke={ink} strokeWidth={0.5} strokeOpacity={0.6} />
-      <Path d={box(63, 280, 146, 4)} fill={lit} /><Path d={box(66, 292.500, 140, 1)} fill={ink} />
-      <Path d={FRIEZE} fill={GOLD} />
-      {/* Tambour et coupole */}
-      <Path d={box(99, 263, 74, 18)} fill={face} /><Path d={DRUM} fill="none" stroke={GOLD} strokeWidth={0.9} />
-      <Path d={box(96, 260.500, 80, 3)} fill={lit} /><Path d={box(104, 255, 64, 6)} fill={shade} />
-      <Path d={DOME} fill={face} /><Path d={DOME_NET} fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.85} />
-      <Path d="M135.200 215V199H136.800V215Z" fill={GOLD} /><Circle cx={136} cy={211} r={2.600} fill={GOLD} /><Circle cx={136} cy={205} r={1.700} fill={GOLD} />
-      <Path d={crescent(136, 195, 4.200)} fill={GOLD} />
       {/* Minaret */}
-      <Path d={box(MX - 6, 314, MW + 12, 18)} fill={face} /><Path d={box(MX - 8, 311, MW + 16, 3.500)} fill={lit} />
-      <Path d={arch(MX + MW / 2, 332, 11, 15)} fill={night > 0.15 ? GOLD : ink} />
-      <Path d={SHAFT} fill={face} />
-      <Path d={LATTICE} fill="none" stroke={ink} strokeWidth={0.8} />
-      <Path d={GALLERIES} fill={ink} /><Path d={GALLERIES} fill="#FFD27A" opacity={night} />
-      <Path d={SLITS} fill={lit} /><Path d={SLITS} fill={ink} opacity={0.85} /><Path d={SLITS} fill="#FFC75A" opacity={night} />
-      <Path d={`M${MX} 122V318M${MX + MW} 122V318`} stroke={lit} strokeWidth={1.600} />
-      {/* Lanterne vitrée du sommet */}
-      <Path d={box(MX - 3, 119, MW + 6, 4)} fill={lit} />
-      <Path d={box(MX + 4, 97, MW - 8, 22)} fill={GOLD} fillOpacity={0.55 + night * 0.45} />
-      <Path d={`M${MX + 4} 97V119M${MX + 9} 97V119M${MX + 14} 97V119M${MX + 19} 97V119M${MX + 24} 97V119M${MX + 4} 108H${MX + 24}`} stroke={lit} strokeWidth={1.200} />
-      <Path d={box(MX + 1, 94, MW - 2, 3.500)} fill={lit} /><Path d={box(MX + 8.500, 85, 11, 9)} fill={face} /><Path d={box(MX + 7, 83, 14, 2.400)} fill={lit} />
-      <Path d={`M${MX + 13.200} 83V67h1.600V83Z`} fill={GOLD} /><Circle cx={MX + 14} cy={79} r={2.400} fill={GOLD} /><Circle cx={MX + 14} cy={73} r={1.600} fill={GOLD} />
-      <Path d={crescent(MX + 14, 63, 4.200)} fill={GOLD} />
-      {/* Éclairage nocturne, du sol vers le ciel */}
-      {night > 0 && <Path d={`${SHAFT}${box(66, 283, 140, 48)}${DOME}`} fill={`url(#${id}up)`} opacity={night * 0.75} />}
+      <Path d={TOWER_SIDE} fill={side} /><Path d={TOWER_FRONT} fill={front} />
+      <Path d={SIDE_PANELS} fill={GOLD} opacity={0.7} />
+      <Path d={PANELS} fill={shade} /><Path d={PANELS} fill={GOLD} opacity={0.45} /><Path d={PANEL_NET} fill="none" stroke={GOLD} strokeWidth={0.9} />
+      <Path d={WINDOWS} fill={middle} /><Path d={WINDOWS} fill="#FFD27A" opacity={night} />
+      <Path d={GLASS_SIDE} fill={zenith} /><Path d={GLASS_SIDE} fill="#fff" opacity={0.25} />
+      <Path d={GLASS_FRONT} fill={zenith} /><Path d={GLASS_FRONT} fill={`url(#${id}glass)`} />
+      <Path d={box(108.500, 114, 12.900, 32)} fill={shade} opacity={0.55} />
+      <Path d={`${GLASS_FRONT}${GLASS_SIDE}`} fill="#FFC75A" opacity={night * 0.8} />
+      <Path d={GLASS_GRID} fill="none" stroke={lit} strokeWidth={0.7} opacity={0.8} />
+      <Path d="M98.400 114.500L103.600 112H126.300V146H103.600L98.400 148ZM103.600 112V146" fill="none" stroke={GOLD} strokeWidth={1.100} />
+      {/* Coupole ajourée */}
+      <Path d={DOME} fill={shade} /><Path d={DOME} fill={GOLD} opacity={0.18 + night * 0.6} />
+      <Path d={DOME_NET} fill="none" stroke={lit} strokeWidth={0.9} />
+      <Path d={DOME_RIBS} fill="none" stroke={lit} strokeWidth={2} />
+      <Path d="M164.500 234A49.500 40 0 0 1 263.500 234" fill="none" stroke={GOLD} strokeWidth={1.600} />
+      <Path d="M213.300 195V181h1.400V195Z" fill={GOLD} /><Circle cx={214} cy={191} r={2.200} fill={GOLD} /><Circle cx={214} cy={186} r={1.500} fill={GOLD} />
+      <Path d={crescent(214, 177.500, 3.600)} fill={GOLD} />
+      {/* Salle de prière */}
+      <Path d={HALL_SIDE} fill={side} /><Path d={FINS} fill={lit} opacity={0.7} />
+      <Path d={HALL_FRONT} fill={front} /><Path d={FACETS} fill={shade} opacity={0.4} />
+      <Path d={BASE_SIDE} fill={side} /><Path d={BASE_FINS} stroke={lit} strokeWidth={1.500} opacity={0.75} />
+      <Path d={BASE_FRONT} fill={front} />
+      <Path d="M82.900 275.600L136.200 278L363.400 294.300V297.500L136.200 281L82.900 278.600Z" fill={shade} opacity={0.45} />
+      <Path d={COURSES} stroke={shade} strokeWidth={0.6} opacity={0.4} />
+      <Path d={SMALL_WINDOWS} fill={shade} /><Path d={SMALL_WINDOWS} fill="#FFC75A" opacity={night} />
+      {/* Portique */}
+      <Path d={PORTICO} fill={shade} /><Path d={PORTICO} fill="#FFC75A" opacity={night * 0.9} />
+      <Path d={TULIPS} fill={lit} />
+      {night > 0 && <Path d={`${HALL_FRONT}${BASE_FRONT}`} fill={`url(#${id}up)`} opacity={night * 0.7} />}
+      <Path d="M82.900 253.500L136.200 220.500L363.400 243.300M-4 306.500L82.900 275.600" fill="none" stroke={GOLD} strokeWidth={1.200} />
     </G>
   );
 }
 
+/** Éclats dorés sur la mosquée, le matin et le soir. */
+function Sparkles({ strength, active }: { strength: number; active: boolean }) {
+  const clock = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!active) return;
+    let run: Animated.CompositeAnimation | undefined;
+    let gone = false;
+    AccessibilityInfo.isReduceMotionEnabled().catch(() => true).then((reduce) => {
+      if (gone || reduce) return;
+      run = Animated.loop(Animated.timing(clock, { toValue: 1, duration: 4800, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }));
+      run.start();
+    });
+    return () => { gone = true; run?.stop(); };
+  }, [active, clock]);
+  return (
+    <View style={[StyleSheet.absoluteFill, { opacity: strength }]}>
+      {GLINTS.map((group, g) => {
+        const peak = 0.14 + g * 0.24;
+        return (
+          <Animated.View key={g} style={[StyleSheet.absoluteFill, { opacity: clock.interpolate({ inputRange: [0, peak - 0.13, peak, peak + 0.13, 1], outputRange: [g % 2 ? 0.5 : 0.15, 0.1, 1, 0.1, g % 2 ? 0.5 : 0.15] }) }]}>
+            <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
+              <Defs><RadialGradient id={`glow${g}`} cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#FFE9A8" stopOpacity={0.85} /><Stop offset="1" stopColor="#FFD166" stopOpacity={0} /></RadialGradient></Defs>
+              {group.map(([x, y, q]) => <Circle key={x} cx={x} cy={y} r={q * 2} fill={`url(#glow${g})`} />)}
+              <Path d={group.map(spark).join('')} fill="#FFFBE6" />
+            </Svg>
+          </Animated.View>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Baie d'Alger et Grande Mosquée (Djamaa el Djazaïr), vues d'un palais des Mille et Une Nuits. */
-function AlgiersView({ minute, times }: { minute: number; times: Record<PrayerName, Date> | null }) {
+function AlgiersView({ minute, times, active }: { minute: number; active: boolean; times: Record<PrayerName, Date> | null }) {
   const scene = useMemo(() => {
     const now = new Date(minute * 60_000);
     return sceneAt(now, times ?? roughTimes(now));
@@ -249,7 +309,7 @@ function AlgiersView({ minute, times }: { minute: number; times: Record<PrayerNa
           <LinearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#FFE9A8" stopOpacity={0.7} /><Stop offset="1" stopColor="#FFE9A8" stopOpacity={0} /></LinearGradient>
           <LinearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={k.horizon} stopOpacity={0} /><Stop offset="1" stopColor={k.horizon} stopOpacity={0.55} /></LinearGradient>
         </Defs>
-        {lights < 0.3 && <Path d="M196 178q5 -6 9 0q5 -6 9 0M222 164q4 -5 7 0q4 -5 7 0M232 190q3 -4 6 0q3 -4 6 0" fill="none" stroke={k.lit} strokeWidth={1.600} strokeLinecap="round" />}
+        {lights < 0.3 && <Path transform="translate(-34 -46)" d="M196 178q5 -6 9 0q5 -6 9 0M222 164q4 -5 7 0q4 -5 7 0M232 190q3 -4 6 0q3 -4 6 0" fill="none" stroke={k.lit} strokeWidth={1.600} strokeLinecap="round" />}
         <Path d={HILL} fill={k.hill} />
         <Path d={CASBAH} fill={k.casbah} /><Path d={CASBAH_SHADE} fill={k.hill} opacity={0.55} /><Path d={CASBAH_LIGHTS} fill={k.hill} />
         <Path d={CASBAH_LIGHTS} fill="#FFC75A" opacity={lights} />
@@ -272,7 +332,7 @@ function AlgiersView({ minute, times }: { minute: number; times: Record<PrayerNa
             <Path d={box(vx + 2.500, vy + 3.500, 2.200, 3.400)} fill={lights > 0.15 ? '#FFC75A' : k.hill} /></G>
         ))}
         {lights > 0.1 && LAMPS.map(([lx, ly]) => <G key={lx} opacity={lights}><Circle cx={lx} cy={ly} r={4.500} fill="#FFC75A" opacity={0.3} /><Circle cx={lx} cy={ly} r={1.500} fill="#FFE3A0" /></G>)}
-        <Path d={PALMS} fill={k.deep} />
+        <Path d={TREES} fill={k.deep} /><Path d={PALMS} fill={k.deep} />
         {/* Jetée et phare de l'Amirauté */}
         <Path d={PIER} fill={k.shade} /><Path d={box(-4, 396, 98, 2)} fill={k.lit} />
         <Path d={box(18, 380, 46, 16)} fill={k.lit} /><Path d={ADMIRALTY} fill={lights > 0.15 ? GOLD : k.shade} /><Path d={box(16, 378, 50, 2.500)} fill={k.casbah} />
@@ -288,6 +348,7 @@ function AlgiersView({ minute, times }: { minute: number; times: Record<PrayerNa
           </G>
         ))}
       </Svg>
+      {scene.sparkle > 0.02 && <Sparkles strength={scene.sparkle} active={active} />}
       <Svg {...canvas}>
         <Defs><LinearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={NIGHT[0]} /><Stop offset="1" stopColor="#2C1A52" /></LinearGradient></Defs>
         <Path d={FRAME} fill="url(#wall)" />
@@ -300,4 +361,4 @@ function AlgiersView({ minute, times }: { minute: number; times: Record<PrayerNa
     </View>
   );
 }
-export const Algiers = memo(AlgiersView, (a, b) => a.minute === b.minute && a.times?.fajr.getTime() === b.times?.fajr.getTime());
+export const Algiers = memo(AlgiersView, (a, b) => a.minute === b.minute && a.active === b.active && a.times?.fajr.getTime() === b.times?.fajr.getTime());

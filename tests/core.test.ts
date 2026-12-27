@@ -172,6 +172,7 @@ test('ciel : soleil à gauche au lever, au zénith à dhuhr, à droite au couche
     assert.equal(at(today.dhuhr).progress, 0.5);
     assert.ok(at(today.maghrib, -1).progress > 0.99 && at(today.maghrib, -1).body === 'sun');
     assert.deepEqual([at(today.maghrib).body, at(today.isha).stars, at(today.dhuhr).stars], ['moon', 1, 0]);
+    assert.deepEqual([at(today.sunrise).sparkle, at(today.dhuhr).sparkle, at(today.maghrib).sparkle], [1, 0, 1]);
     let last = -1;
     for (let t = today.sunrise.getTime(); t < today.maghrib.getTime(); t += 300_000) { const p = sceneAt(new Date(t), today).progress; assert.ok(p > last); last = p; }
   }

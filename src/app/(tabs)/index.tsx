@@ -72,7 +72,7 @@ export default function PrayerScreen() {
           </Text>
         )}
         <View style={{ width: scene, height: scene * (H / W), alignSelf: 'center' }}>
-          <Algiers minute={Math.floor(now.getTime() / 60_000)} times={schedule ? schedule.today : null} />
+          <Algiers minute={Math.floor(now.getTime() / 60_000)} times={schedule ? schedule.today : null} active={focused} />
           <HangingLantern chain={74 * k} side="left" active={focused} />
           <HangingLantern chain={104 * k} side="right" active={focused} />
           <View style={[s.next, { height: 116 * k }]}>

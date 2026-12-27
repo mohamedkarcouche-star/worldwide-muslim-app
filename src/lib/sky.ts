@@ -11,19 +11,21 @@ export interface Scene {
   /** Fenêtres et lanternes allumées, de 0 à 1. */
   lights: number;
   stars: number;
+  /** Éclats sur la mosquée : forts le matin et le soir, absents en pleine journée. */
+  sparkle: number;
 }
 
-// zénith, milieu, horizon, façade au soleil, façade à l'ombre, colline, casbah, mer, mer profonde, lumières, étoiles
+// zénith, milieu, horizon, façade au soleil, façade à l'ombre, colline, casbah, mer, mer profonde, lumières, étoiles, éclats
 const MOODS = {
-  night: ['#0B0A2A', '#1B1650', '#3A2C7A', '#8D86C9', '#4B4488', '#1A1546', '#2C2563', '#28256E', '#0B0928', 1, 1],
-  dawn: ['#232463', '#6B4A8E', '#F0A08A', '#C9A9C4', '#6F5A8F', '#3A2F66', '#5E4B85', '#5A5096', '#1A1746', 0.8, 0.45],
-  sunrise: ['#3F5C9E', '#E29A8C', '#FFD18A', '#FFE3C2', '#B98A93', '#6C5A86', '#A88AA0', '#6680B4', '#1E2C57', 0.25, 0],
-  morning: ['#2F86C4', '#86C3E0', '#FCE7C0', '#FFF8EA', '#C3BFCB', '#6E8FA6', '#D3D3D6', '#2E9DBD', '#0B4A6B', 0, 0],
-  noon: ['#1674BC', '#5FB4DE', '#D4EFF0', '#FFFDF6', '#CBD3DA', '#6F9C9F', '#E3E6E4', '#1BA0BF', '#084A6A', 0, 0],
-  asr: ['#2C79AE', '#9CC3CC', '#FBD99A', '#FFF0CF', '#C2AE9F', '#86908A', '#DCCBB0', '#3C97B0', '#0E3A55', 0, 0],
-  gold: ['#4A5A96', '#E8A56A', '#FFC766', '#FFDFA3', '#A9796C', '#87656E', '#C99A7E', '#8A7698', '#1F2750', 0.2, 0],
-  sunset: ['#3B2A6E', '#C2506B', '#FF9A4A', '#FFB98A', '#7A4A74', '#51356A', '#8A557C', '#8A4A80', '#1C1442', 0.6, 0.15],
-  dusk: ['#17124A', '#55307C', '#C0597A', '#B190C4', '#574480', '#271C55', '#46346F', '#40307C', '#100C33', 1, 0.8],
+  night: ['#0B0A2A', '#1B1650', '#3A2C7A', '#8D86C9', '#4B4488', '#1A1546', '#2C2563', '#28256E', '#0B0928', 1, 1, 0.45],
+  dawn: ['#232463', '#6B4A8E', '#F0A08A', '#C9A9C4', '#6F5A8F', '#3A2F66', '#5E4B85', '#5A5096', '#1A1746', 0.8, 0.45, 1],
+  sunrise: ['#3F5C9E', '#E29A8C', '#FFD18A', '#FFE3C2', '#B98A93', '#6C5A86', '#A88AA0', '#6680B4', '#1E2C57', 0.25, 0, 1],
+  morning: ['#2F86C4', '#86C3E0', '#FCE7C0', '#FFF8EA', '#C3BFCB', '#6E8FA6', '#D3D3D6', '#2E9DBD', '#0B4A6B', 0, 0, 0],
+  noon: ['#1674BC', '#5FB4DE', '#D4EFF0', '#FFFDF6', '#CBD3DA', '#6F9C9F', '#E3E6E4', '#1BA0BF', '#084A6A', 0, 0, 0],
+  asr: ['#2C79AE', '#9CC3CC', '#FBD99A', '#FFF0CF', '#C2AE9F', '#86908A', '#DCCBB0', '#3C97B0', '#0E3A55', 0, 0, 0],
+  gold: ['#4A5A96', '#E8A56A', '#FFC766', '#FFDFA3', '#A9796C', '#87656E', '#C99A7E', '#8A7698', '#1F2750', 0.2, 0, 0.9],
+  sunset: ['#3B2A6E', '#C2506B', '#FF9A4A', '#FFB98A', '#7A4A74', '#51356A', '#8A557C', '#8A4A80', '#1C1442', 0.6, 0.15, 1],
+  dusk: ['#17124A', '#55307C', '#C0597A', '#B190C4', '#574480', '#271C55', '#46346F', '#40307C', '#100C33', 1, 0.8, 1],
 } as const;
 type Mood = keyof typeof MOODS;
 
@@ -55,7 +57,7 @@ export function sceneAt(now: Date, today: Times): Scene {
   return {
     body: day ? 'sun' : 'moon', progress,
     colors: Object.fromEntries(KEYS.map((key, n) => [key, mix(from[n] as string, to[n] as string, k)])) as SkyColors,
-    lights: between(from[9], to[9], k), stars: between(from[10], to[10], k),
+    lights: between(from[9], to[9], k), stars: between(from[10], to[10], k), sparkle: between(from[11], to[11], k),
   };
 }
 
