@@ -7,6 +7,7 @@ import { STRINGS } from '../src/lib/i18n.ts';
 import { BOOK_NAMES } from '../src/lib/hadithNames.ts';
 import { angleDelta, distanceToKaabaKm, getSchedule, METHODS, methodForCountry, PRAYERS, qiblaBearing, type MethodId } from '../src/lib/prayer.ts';
 import { afterTrack, firstTrack, trackUrl } from '../src/lib/reciters.ts';
+import { roughTimes, sceneAt } from '../src/lib/sky.ts';
 import { current, START, tap, undo, type Tasbeeh } from '../src/lib/tasbeeh.ts';
 import { fold, matchers } from '../src/lib/text.ts';
 
@@ -161,4 +162,22 @@ test('répétition : chaque verset N fois, la basmala une seule fois', () => {
   for (let s = { verse: 0, pass: 1 }; s.verse <= 3; s = afterTrack(s.verse, s.pass, 3)) heard.push(s.verse);
   assert.deepEqual(heard, [0, 1, 1, 1, 2, 2, 2, 3, 3, 3]);
   assert.deepEqual(afterTrack(4, 4, 2), { verse: 5, pass: 1 }); // réglage baissé en cours d'écoute
+});
+
+test('ciel : soleil à gauche au lever, au zénith à dhuhr, à droite au coucher ; lune la nuit', () => {
+  for (const input of [paris, { ...paris, latitude: 36.75, longitude: 3.06, timeZone: 'Africa/Algiers' }]) {
+    const { today } = getSchedule(input, new Date('2026-12-27T10:00:00Z'));
+    const at = (d: Date, min = 0) => sceneAt(new Date(d.getTime() + min * 60_000), today);
+    assert.deepEqual([at(today.sunrise).body, at(today.sunrise).progress], ['sun', 0]);
+    assert.equal(at(today.dhuhr).progress, 0.5);
+    assert.ok(at(today.maghrib, -1).progress > 0.99 && at(today.maghrib, -1).body === 'sun');
+    assert.deepEqual([at(today.maghrib).body, at(today.isha).stars, at(today.dhuhr).stars], ['moon', 1, 0]);
+    let last = -1;
+    for (let t = today.sunrise.getTime(); t < today.maghrib.getTime(); t += 300_000) { const p = sceneAt(new Date(t), today).progress; assert.ok(p > last); last = p; }
+  }
+  const midnight = new Date(2026, 5, 1, 0, 0);
+  for (let m = 0; m < 1440; m += 10) {
+    const s = sceneAt(new Date(midnight.getTime() + m * 60_000), roughTimes(midnight));
+    assert.ok(s.progress >= 0 && s.progress <= 1 && Object.values(s.colors).every((c) => /^#[0-9a-f]{6}$/.test(c)), String(m));
+  }
 });

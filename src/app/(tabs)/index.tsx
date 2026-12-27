@@ -1,7 +1,7 @@
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSchedule, methodForCountry, METHODS, PRAYERS, type PrayerName } from '../../lib/prayer';
 import { useSettings } from '../../lib/settings';
@@ -10,15 +10,19 @@ import { usePlace } from '../../lib/usePlace';
 import { Icon } from '../../ui/Icon';
 import { Button, Signature } from '../../ui/kit';
 import { Qibla } from '../../ui/Qibla';
-import { Garland, HangingLantern, NightCity } from '../../ui/ornaments';
+import { Algiers, H, W } from '../../ui/Algiers';
+import { Arcade, HangingLantern } from '../../ui/ornaments';
 import { PrayerRow } from '../../ui/PrayerRow';
-import { DISPLAY, useColors } from '../../ui/theme';
+import { DISPLAY, NIGHT, useColors } from '../../ui/theme';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export default function PrayerScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const scene = Math.min(width, 560);
+  const k = scene / W;
   const focused = useIsFocused();
   const { settings, t, rtl } = useSettings();
   const { place, error, loading, refresh } = usePlace(settings.city);
@@ -50,8 +54,7 @@ export default function PrayerScreen() {
     <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
       {focused && <StatusBar style="light" />}
       <View style={[s.sky, { paddingTop: insets.top + 8 }]}>
-        <NightCity period={schedule?.current ?? 'isha'} progress={schedule ? schedule.progress : 0.5} />
-        <View style={[s.top, row]}>
+        <View style={[s.top, s.pad, row]}>
           <View style={[s.where, row]}>
             <Icon name="pin" color="#fff" size={20} />
             <Text style={[s.address, align]}>
@@ -63,21 +66,26 @@ export default function PrayerScreen() {
           </Pressable>
         </View>
         {place && place.source !== 'city' && (
-          <Text style={[s.coords, align]}>
+          <Text style={[s.coords, s.pad, align]}>
             {place.address ? `${place.latitude.toFixed(5)}, ${place.longitude.toFixed(5)} · ` : ''}
             {place.source === 'cached' ? t(loading ? 'locating' : 'lastKnown') : place.accuracy != null ? t('accuracy', { m: Math.round(place.accuracy) }) : ''}
           </Text>
         )}
-        {schedule ? (
-          <View style={s.next}>
-            <Garland />
-            <HangingLantern chain={26} side="left" active={focused} />
-            <HangingLantern chain={62} side="right" active={focused} />
-            <Text style={s.nextName}>{t(schedule.next.name)}</Text>
-            <Text style={s.nextTime}>{time(schedule.next.time)}</Text>
-            <Text style={s.nextIn}>{t('nextIn', { t: countdown })}</Text>
+        <View style={{ width: scene, height: scene * (H / W), alignSelf: 'center' }}>
+          <Algiers minute={Math.floor(now.getTime() / 60_000)} times={schedule ? schedule.today : null} />
+          <HangingLantern chain={74 * k} side="left" active={focused} />
+          <HangingLantern chain={104 * k} side="right" active={focused} />
+          <View style={[s.next, { height: 132 * k }]}>
+            {schedule ? (
+              <>
+                <Text style={[s.nextName, { fontSize: 25 * k, lineHeight: 36 * k }]}>{t(schedule.next.name)}</Text>
+                <Text style={[s.nextTime, { fontSize: 54 * k, lineHeight: 60 * k }]}>{time(schedule.next.time)}</Text>
+                <Text style={[s.nextIn, { fontSize: 16 * k, lineHeight: 24 * k }]}>{t('nextIn', { t: countdown })}</Text>
+              </>
+            ) : loading ? <ActivityIndicator color="#fff" size="large" /> : null}
           </View>
-        ) : loading ? <ActivityIndicator color="#fff" size="large" style={{ marginVertical: 56 }} /> : <View style={{ height: 40 }} />}
+        </View>
+        <Arcade />
       </View>
 
       <View style={s.body}>
@@ -113,16 +121,17 @@ export default function PrayerScreen() {
 }
 
 const s = StyleSheet.create({
-  sky: { paddingHorizontal: 20, paddingBottom: 182, overflow: 'hidden' },
+  sky: { backgroundColor: NIGHT[0], overflow: 'hidden' },
+  pad: { paddingHorizontal: 20 },
   top: { alignItems: 'center' },
   where: { flex: 1, alignItems: 'center', gap: 8 },
   address: { flex: 1, color: '#fff', fontSize: 16, fontWeight: '600' },
   gear: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   coords: { color: '#fff', opacity: 0.85, fontSize: 13, fontVariant: ['tabular-nums'] },
-  next: { alignItems: 'center', marginTop: 6, paddingTop: 26, marginHorizontal: -20 },
-  nextName: { color: '#fff', fontSize: 28, lineHeight: 42, fontFamily: DISPLAY },
-  nextTime: { color: '#fff', fontSize: 64, lineHeight: 74, fontWeight: '300', fontVariant: ['tabular-nums'], letterSpacing: -1 },
-  nextIn: { color: '#fff', fontSize: 17, fontVariant: ['tabular-nums'] },
+  next: { position: 'absolute', bottom: 4, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
+  nextName: { color: '#FFE9B8', fontFamily: DISPLAY },
+  nextTime: { color: '#fff', fontWeight: '300', fontVariant: ['tabular-nums'], letterSpacing: -1 },
+  nextIn: { color: '#fff', fontVariant: ['tabular-nums'] },
   body: { padding: 16, gap: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
   card: { borderRadius: 24, padding: 6 },
   hint: { fontSize: 14, textAlign: 'center', paddingVertical: 10 },
