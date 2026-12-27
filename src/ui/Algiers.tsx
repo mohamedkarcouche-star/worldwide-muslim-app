@@ -1,8 +1,8 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import type { PrayerName } from '../lib/prayer';
-import { roughTimes, sceneAt, type Scene } from '../lib/sky';
+import { roughTimes, sceneAt, type Scene, type SkyColors } from '../lib/sky';
 import { GOLD, NIGHT } from './theme';
 
 /** Dimensions du dessin. */
@@ -141,6 +141,8 @@ const OPENING = scallops(0);
 const FRAME = `M-2 -2H402V${H + 4}H387V170L${rim(LOBES)}${range(LOBES).map((i) => `A21 21 0 0 0 ${rim(LOBES - 1 - i)}`).join('')}V${H + 4}H-2Z`;
 const JEWELS = [star8(24, 26, 15), star8(376, 26, 15), star8(62, 15, 7), star8(338, 15, 7), star8(14, 66, 7), star8(386, 66, 7)].join('');
 const VINES = 'M24 46C24 60 10 58 12 78M44 26C54 26 52 16 72 12C90 8 100 12 112 6M376 46C376 60 390 58 388 78M356 26C346 26 348 16 328 12C310 8 300 12 288 6';
+
+const BIRDS = 'M196 178q5 -6 9 0q5 -6 9 0M222 164q4 -5 7 0q4 -5 7 0M232 190q3 -4 6 0q3 -4 6 0';
 
 // ---------- Astre ----------
 const orbit = (p: number) => ({ x: 200 - 158 * Math.cos(p * Math.PI), y: 246 - 172 * Math.sin(p * Math.PI) });
@@ -286,20 +288,155 @@ function Martyrs({ scene }: { scene: Scene }) {
   );
 }
 
-/** Éclats dorés sur la mosquée, le matin et le soir. */
-function Sparkles({ strength, active }: { strength: number; active: boolean }) {
+/** Horloge qui tourne en boucle de 0 à 1 ; figée sur `still` si les animations sont réduites. */
+function useLoop(duration: number, active: boolean, still: number) {
   const clock = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!active) return;
     let run: Animated.CompositeAnimation | undefined;
     let gone = false;
     AccessibilityInfo.isReduceMotionEnabled().catch(() => true).then((reduce) => {
-      if (gone || reduce) return;
-      run = Animated.loop(Animated.timing(clock, { toValue: 1, duration: 4800, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }));
+      if (gone) return;
+      if (reduce) return clock.setValue(still);
+      run = Animated.loop(Animated.timing(clock, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }));
       run.start();
     });
     return () => { gone = true; run?.stop(); };
-  }, [active, clock]);
+  }, [active, clock, duration, still]);
+  return clock;
+}
+
+/** Va-et-vient régulier, comme une respiration, à partir d'une horloge en boucle. */
+const STEPS = range(17).map((i) => i / 16);
+const sway = (clock: Animated.Value, amount: number, phase = 0) =>
+  clock.interpolate({ inputRange: STEPS, outputRange: STEPS.map((v) => amount * Math.sin(2 * Math.PI * (v + phase))) });
+const tilt = (clock: Animated.Value, degrees: number, phase = 0) =>
+  clock.interpolate({ inputRange: STEPS, outputRange: STEPS.map((v) => `${(degrees * Math.sin(2 * Math.PI * (v + phase))).toFixed(3)}deg`) });
+const CANVAS = { width: '100%', height: '100%', viewBox: `0 0 ${W} ${H}` } as const;
+
+// Voiliers : départ, bord gauche et bord droit de la route, hauteur sur l'eau, taille, durée de l'aller-retour, houle.
+const FLEET = [
+  { start: 160, left: 118, right: 284, y: 372, z: 0.55, lap: 150000, swell: 5200 },
+  { start: 214, left: 132, right: 312, y: 385, z: 0.75, lap: 124000, swell: 6100 },
+  { start: 262, left: 128, right: 314, y: 404, z: 1.15, lap: 96000, swell: 7000 },
+];
+function Sailboat({ boat: b, scale, active, colors }: { boat: (typeof FLEET)[number]; scale: number; active: boolean; colors: SkyColors }) {
+  const route = useLoop(b.lap, active, 0);
+  const swell = useLoop(b.swell, active, 0);
+  const lap = 2 * (b.right - b.left);
+  const [toRight, toLeft] = [((b.right - b.start) / lap) * 0.94, ((b.right - b.start + b.right - b.left) / lap) * 0.94 + 0.03];
+  const inputRange = [0, toRight, toRight + 0.03, toLeft, toLeft + 0.03, 1];
+  const at = (v: number) => (v - b.start) * scale;
+  const x = route.interpolate({ inputRange, outputRange: [0, at(b.right), at(b.right), at(b.left), at(b.left), 0] });
+  const facing = route.interpolate({ inputRange, outputRange: [1, 1, -1, -1, 1, 1] });
+  const size = 44 * b.z;
+  return (
+    <Animated.View style={{ position: 'absolute', left: (b.start - size / 2) * scale, top: (b.y - size * 0.84) * scale, width: size * scale, height: size * scale * 1.2, transform: [{ translateX: x }, { translateY: sway(swell, 1.3 * b.z * scale) }] }}>
+      <Animated.View style={{ flex: 1, transformOrigin: '50% 70%', transform: [{ scaleX: facing }, { rotate: tilt(swell, 2.6, 0.2) }] }}>
+        <Svg width="100%" height="100%" viewBox="-22 -37 44 52.8">
+          <Path d="M-13 9h24M-8 13h17" stroke={colors.lit} strokeWidth={1.400} strokeLinecap="round" opacity={0.5} />
+          <Path d="M12.500 0V-36" stroke={colors.deep} strokeWidth={1.300} />
+          <Path d={sail(0, 0, 1)} fill={colors.lit} /><Path d={boat(0, 0, 1)} fill={colors.deep} />
+        </Svg>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+/** Vagues : deux nappes qui glissent l'une contre l'autre. */
+function Waves({ scale, active, color }: { scale: number; active: boolean; color: string }) {
+  const clock = useLoop(7600, active, 0);
+  return (
+    <>
+      {[{ d: WAVES_FAR, w: 1.1, o: 0.5, m: 4 }, { d: WAVES_NEAR, w: 1.5, o: 0.24, m: -7 }].map(({ d, w, o, m }) => (
+        <Animated.View key={m} style={[StyleSheet.absoluteFill, { transform: [{ translateX: sway(clock, m * scale) }, { translateY: sway(clock, 1.6 * scale, 0.25) }] }]}>
+          <Svg {...CANVAS}><Path d={d} fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" opacity={o} /></Svg>
+        </Animated.View>
+      ))}
+    </>
+  );
+}
+
+function Birds({ scale, active, color }: { scale: number; active: boolean; color: string }) {
+  const flight = useLoop(52000, active, 0);
+  const wings = useLoop(1500, active, 0);
+  const x = flight.interpolate({ inputRange: [0, 0.5, 0.5001, 1], outputRange: [0, 250 * scale, -230 * scale, 0] });
+  const flap = wings.interpolate({ inputRange: STEPS, outputRange: STEPS.map((v) => 0.8 + 0.3 * Math.cos(2 * Math.PI * v)) });
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: x }, { translateY: sway(flight, 7 * scale) }] }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: '50% 24%', transform: [{ scaleY: flap }] }]}>
+        <Svg {...CANVAS}><Path transform="translate(-34 -46)" d={BIRDS} fill="none" stroke={color} strokeWidth={1.600} strokeLinecap="round" /></Svg>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+/** Palmiers dans la brise : ils plient à partir du sol. */
+function Palms({ active, color }: { active: boolean; color: string }) {
+  const breeze = useLoop(6400, active, 0);
+  return (
+    <>
+      {[{ d: AVENUE, y: 339, a: 2.6, p: 0 }, { d: PALMS, y: 344, a: 2.2, p: 0.3 }].map(({ d, y, a, p }) => (
+        <Animated.View key={y} style={[StyleSheet.absoluteFill, { transformOrigin: `50% ${(y / H) * 100}%`, transform: [{ skewX: tilt(breeze, a, p) }] }]}>
+          <Svg {...CANVAS}><Path d={d} fill={color} /></Svg>
+        </Animated.View>
+      ))}
+    </>
+  );
+}
+
+const LAMP = { x: 83, y: 351 };
+const REACH = 350;
+// Le faisceau tourne à plat : vu d'ici, son cercle est écrasé par la perspective.
+const beamBox = {
+  position: 'absolute', left: `${((LAMP.x - REACH) / W) * 100}%`, top: `${((LAMP.y - REACH) / H) * 100}%`,
+  width: `${((2 * REACH) / W) * 100}%`, height: `${((2 * REACH) / H) * 100}%`,
+} as const;
+const cone = (angle: number) => {
+  const a = (angle * Math.PI) / 180;
+  return `M${REACH} ${REACH}L${2 * REACH} ${(REACH - REACH * Math.tan(a)).toFixed(1)}V${(REACH + REACH * Math.tan(a)).toFixed(1)}Z`;
+};
+const LIT_WALLS = [
+  poly([98.4, 114.5], [103.6, 112], [126.3, 112], [126.3, 226.6], [98.4, 243.9]), 'M164.500 234A49.500 40 0 0 1 263.500 234L263.500 233.300L164.500 223.300Z',
+  HALL_SIDE, HALL_FRONT, BASE_SIDE, BASE_FRONT,
+];
+
+/** Le phare de l'Amirauté : son faisceau fait le tour de la baie et éclaire la mosquée au passage. */
+function Lighthouse({ strength, active, children }: { strength: number; active: boolean; children: ReactNode }) {
+  const clock = useLoop(11000, active, 0.32);
+  const rotate = clock.interpolate({ inputRange: [0, 1], outputRange: ['200deg', '560deg'] });
+  const onMosque = clock.interpolate({ inputRange: [0, 0.2, 0.29, 0.36, 0.46, 1], outputRange: [0, 0, 1, 1, 0, 0] });
+  const facing = clock.interpolate({ inputRange: [0, 0.6, 0.694, 0.79, 1], outputRange: [0.25, 0.25, 1, 0.25, 0.25] });
+  return (
+    <>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: Animated.multiply(onMosque, strength) }]}>
+        <Svg {...CANVAS}>
+          <Defs><LinearGradient id="swept" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="364" y2="0"><Stop offset="0" stopColor="#FFF3C4" stopOpacity={0.62} /><Stop offset="0.5" stopColor="#FFEDB0" stopOpacity={0.46} /><Stop offset="1" stopColor="#FFE9A8" stopOpacity={0.25} /></LinearGradient></Defs>
+          <G transform={PLACE}>{LIT_WALLS.map((d) => <Path key={d} d={d} fill="url(#swept)" />)}<Path d={DOME_RIBS} fill="none" stroke="#FFFBE6" strokeWidth={1.600} opacity={0.8} /></G>
+        </Svg>
+      </Animated.View>
+      {children}
+      <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', opacity: strength }]}>
+      <Animated.View style={[beamBox, { transform: [{ scaleY: 0.6 }, { rotate }] }]}>
+        <Svg width="100%" height="100%" viewBox={`0 0 ${2 * REACH} ${2 * REACH}`}>
+          <Defs><LinearGradient id="beam" gradientUnits="userSpaceOnUse" x1={REACH} y1="0" x2={2 * REACH} y2="0"><Stop offset="0" stopColor="#FFF6D0" stopOpacity={0.6} /><Stop offset="0.45" stopColor="#FFE9A8" stopOpacity={0.24} /><Stop offset="0.95" stopColor="#FFE9A8" stopOpacity={0} /></LinearGradient></Defs>
+          {[14, 9.5, 5].map((a) => <Path key={a} d={cone(a)} fill="url(#beam)" opacity={0.6} />)}
+        </Svg>
+      </Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: facing }]}>
+        <Svg {...CANVAS}>
+          <Defs><RadialGradient id="flare" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#FFFBE6" stopOpacity={1} /><Stop offset="0.3" stopColor="#FFE9A8" stopOpacity={0.6} /><Stop offset="1" stopColor="#FFD166" stopOpacity={0} /></RadialGradient></Defs>
+          <Circle cx={LAMP.x} cy={LAMP.y} r={34} fill="url(#flare)" />
+        </Svg>
+      </Animated.View>
+      </View>
+    </>
+  );
+}
+
+/** Éclats dorés sur la mosquée, le matin et le soir. */
+function Sparkles({ strength, active }: { strength: number; active: boolean }) {
+  const clock = useLoop(4800, active, 0);
   return (
     <View style={[StyleSheet.absoluteFill, { opacity: strength }]}>
       {GLINTS_PLACED.map((group, g) => {
@@ -319,7 +456,7 @@ function Sparkles({ strength, active }: { strength: number; active: boolean }) {
 }
 
 /** Baie d'Alger et Grande Mosquée (Djamaa el Djazaïr), vues d'un palais des Mille et Une Nuits. */
-function AlgiersView({ minute, times, active }: { minute: number; active: boolean; times: Record<PrayerName, Date> | null }) {
+function AlgiersView({ minute, times, active, scale }: { minute: number; scale: number; active: boolean; times: Record<PrayerName, Date> | null }) {
   const scene = useMemo(() => {
     const now = new Date(minute * 60_000);
     return sceneAt(now, times ?? roughTimes(now));
@@ -327,7 +464,7 @@ function AlgiersView({ minute, times, active }: { minute: number; active: boolea
   const { colors: k, lights, stars } = scene;
   const { x } = orbit(scene.progress);
   const glint = scene.body === 'sun' ? '#FFE3A0' : '#D9D3FF';
-  const fill = [StyleSheet.absoluteFill, { pointerEvents: 'none' as const }];
+  const fill = [StyleSheet.absoluteFill, { pointerEvents: 'none' as const, overflow: 'hidden' as const }];
   const canvas = { width: '100%', height: '100%', viewBox: `0 0 ${W} ${H}`, style: StyleSheet.absoluteFill } as const;
   return (
     <View style={fill} aria-hidden>
@@ -344,10 +481,8 @@ function AlgiersView({ minute, times, active }: { minute: number; active: boolea
       <Svg {...canvas}>
         <Defs>
           <LinearGradient id="bay" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={k.sea} /><Stop offset="0.22" stopColor={k.sea} /><Stop offset="0.62" stopColor={k.deep} /><Stop offset="1" stopColor={k.deep} /></LinearGradient>
-          <LinearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#FFE9A8" stopOpacity={0.7} /><Stop offset="1" stopColor="#FFE9A8" stopOpacity={0} /></LinearGradient>
           <LinearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={k.horizon} stopOpacity={0} /><Stop offset="1" stopColor={k.horizon} stopOpacity={0.55} /></LinearGradient>
         </Defs>
-        {lights < 0.3 && <Path transform="translate(-34 -46)" d="M196 178q5 -6 9 0q5 -6 9 0M222 164q4 -5 7 0q4 -5 7 0M232 190q3 -4 6 0q3 -4 6 0" fill="none" stroke={k.lit} strokeWidth={1.600} strokeLinecap="round" />}
         <Path d={HILL} fill={k.hill} />
         <Martyrs scene={scene} /><Path d={GROVE} fill={k.hill} /><Path d={GROVE} fill={k.deep} opacity={0.35} />
         <Path d={CASBAH} fill={k.casbah} /><Path d={CASBAH_SHADE} fill={k.hill} opacity={0.55} /><Path d={CASBAH_LIGHTS} fill={k.hill} />
@@ -358,8 +493,9 @@ function AlgiersView({ minute, times, active }: { minute: number; active: boolea
         <Rect y={SHORE + 2} width={W} height={H - SHORE} fill="url(#bay)" />
         <G transform={`translate(0 ${SHORE + 2 + 332 * 0.3}) scale(1 -0.3)`} opacity={0.22}><Mosque scene={scene} id="r" /></G>
         <Path d={range(13).map((i) => { const w = 10 + i * 4; return `M${x - w / 2 + (i % 2 ? 4 : -4)} ${352 + i * 9}h${w}`; }).join('')} stroke={glint} strokeWidth={2.600} strokeLinecap="round" opacity={Math.abs(x - 200) < 105 ? 0.34 : 0.6} />
-        <Path d={WAVES_FAR} fill="none" stroke={k.lit} strokeWidth={1.100} strokeLinecap="round" opacity={0.5} />
-        <Path d={WAVES_NEAR} fill="none" stroke={k.lit} strokeWidth={1.500} strokeLinecap="round" opacity={0.24} />
+      </Svg>
+      <Waves scale={scale} active={active} color={k.lit} />
+      <Svg {...canvas}>
         {/* La côte de la baie */}
         <Path d={COAST} fill={k.hill} />
         <Path d={BEACH} fill="none" stroke={k.lit} strokeWidth={9} opacity={0.35} />
@@ -371,22 +507,17 @@ function AlgiersView({ minute, times, active }: { minute: number; active: boolea
             <Path d={box(vx + 2.500, vy + 3.500, 2.200, 3.400)} fill={lights > 0.15 ? '#FFC75A' : k.hill} /></G>
         ))}
         {lights > 0.1 && LAMPS.map(([lx, ly]) => <G key={lx} opacity={lights}><Circle cx={lx} cy={ly} r={4.500} fill="#FFC75A" opacity={0.3} /><Circle cx={lx} cy={ly} r={1.500} fill="#FFE3A0" /></G>)}
-        <Path d={AVENUE} fill={k.deep} /><Path d={PALMS} fill={k.deep} />
+        
         {/* Jetée et phare de l'Amirauté */}
         <Path d={PIER} fill={k.shade} /><Path d={box(-4, 396, 98, 2)} fill={k.lit} />
         <Path d={box(18, 380, 46, 16)} fill={k.lit} /><Path d={ADMIRALTY} fill={lights > 0.15 ? GOLD : k.shade} /><Path d={box(16, 378, 50, 2.500)} fill={k.casbah} />
         <Path d={TOWER} fill={k.lit} /><Path d="M83 357H87.500L90 396H83Z" fill={k.shade} opacity={0.6} /><Path d="M77.600 371h10.800l.500 7h-11.800Z" fill="#A32A40" />
         <Path d={box(76.500, 355, 13, 2.500)} fill={k.casbah} /><Path d={box(79.500, 347, 7, 8)} fill="#FFD66B" /><Path d={dome(83, 347, 11, 7)} fill="#A32A40" />
-        {lights > 0.1 && <><Path d="M83 351L210 336V366Z" fill="url(#beam)" opacity={lights} /><Circle cx={83} cy={351} r={9} fill="#FFE3A0" opacity={0.35 * lights} /></>}
-        {/* Voiliers */}
-        {[[306, 404, 1.15], [176, 372, 0.55], [244, 384, 0.7]].map(([bx, by, z]) => (
-          <G key={bx}>
-            <Path d={`M${bx - 13 * z} ${by + 9 * z}h${24 * z}M${bx - 8 * z} ${by + 13 * z}h${17 * z}`} stroke={k.lit} strokeWidth={1.400 * z} strokeLinecap="round" opacity={0.5} />
-            <Path d={`M${bx + 12.500 * z} ${by}V${by - 36 * z}`} stroke={k.deep} strokeWidth={1.300 * z} />
-            <Path d={sail(bx, by, z)} fill={k.lit} /><Path d={boat(bx, by, z)} fill={k.deep} />
-          </G>
-        ))}
+        {lights > 0.1 && <Circle cx={LAMP.x} cy={LAMP.y} r={9} fill="#FFE3A0" opacity={0.35 * lights} />}
       </Svg>
+      {FLEET.map((b) => <Sailboat key={b.y} boat={b} scale={scale} active={active} colors={k} />)}
+      {lights > 0.3 ? <Lighthouse strength={(lights - 0.3) / 0.7} active={active}><Palms active={active} color={k.deep} /></Lighthouse> : <Palms active={active} color={k.deep} />}
+      {lights < 0.3 && <Birds scale={scale} active={active} color={k.lit} />}
       {scene.sparkle > 0.02 && <Sparkles strength={scene.sparkle} active={active} />}
       <Svg {...canvas}>
         <Defs><LinearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={NIGHT[0]} /><Stop offset="1" stopColor="#2C1A52" /></LinearGradient></Defs>
@@ -400,4 +531,4 @@ function AlgiersView({ minute, times, active }: { minute: number; active: boolea
     </View>
   );
 }
-export const Algiers = memo(AlgiersView, (a, b) => a.minute === b.minute && a.active === b.active && a.times?.fajr.getTime() === b.times?.fajr.getTime());
+export const Algiers = memo(AlgiersView, (a, b) => a.minute === b.minute && a.active === b.active && a.scale === b.scale && a.times?.fajr.getTime() === b.times?.fajr.getTime());
