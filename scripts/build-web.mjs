@@ -8,16 +8,19 @@ const base = (process.env.WEB_BASE ?? '').replace(/\/$/, '');
 const dist = new URL('../dist', import.meta.url).pathname;
 execFileSync('npx', ['expo', 'export', '--platform', 'web', '--clear', '--output-dir', dist], { stdio: 'inherit', env: { ...process.env, WEB_BASE: base } });
 
-copyFileSync(new URL('../assets/icon.png', import.meta.url), join(dist, 'icon.png'));
+// Le nom change avec le dessin : les téléphones ne gardent pas l'ancienne icône en mémoire.
+const iconFile = new URL('../assets/icon.png', import.meta.url);
+const icon = `icon-${createHash('md5').update(readFileSync(iconFile)).digest('hex').slice(0, 8)}.png`;
+copyFileSync(iconFile, join(dist, icon));
 writeFileSync(join(dist, 'manifest.webmanifest'), JSON.stringify({
   name: 'Worldwide Muslim App', short_name: 'Muslim App', start_url: `${base}/`, scope: `${base}/`, id: `${base}/`,
   display: 'standalone', background_color: '#1A1240', theme_color: '#1A1240',
-  icons: [{ src: `${base}/icon.png`, sizes: '1024x1024', type: 'image/png', purpose: 'any' }],
+  icons: [{ src: `${base}/${icon}`, sizes: '1024x1024', type: 'image/png', purpose: 'any' }],
 }));
 
 const head = `
 <link rel="manifest" href="${base}/manifest.webmanifest">
-<link rel="apple-touch-icon" href="${base}/icon.png">
+<link rel="apple-touch-icon" href="${base}/${icon}">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Muslim App">
@@ -39,7 +42,7 @@ writeFileSync(join(dist, '.nojekyll'), ''); // sinon le dossier _expo est ignor�
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
 const files = walk(dist).map((f) => relative(dist, f).split(sep).join('/')).filter((f) => !/^(404\.html|index\.html|\.nojekyll|metadata\.json|sw\.js)$|\.map$/.test(f));
 const text = (f) => /\/(ar|fr|en|es|tr|id|ur|ru|bn|zh|sv)-[0-9a-f]+\.js$/.exec(f)?.[1];
-const shell = files.filter((f) => !text(f) && /\.(js|css|ttf|ico|webmanifest)$|^icon\.png$/.test(f));
+const shell = files.filter((f) => !text(f) && /\.(js|css|ttf|ico|webmanifest)$|^icon-\w+\.png$/.test(f));
 const data = files.filter((f) => ['ar', 'fr', 'en'].includes(text(f)));
 const version = createHash('sha256').update(html + shell.join()).digest('hex').slice(0, 12);
 const urls = (list) => JSON.stringify(list.map((f) => new URL(`${base}/${f}`, 'https://x').pathname));
