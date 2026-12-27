@@ -15,15 +15,15 @@ export interface Scene {
 
 // zénith, milieu, horizon, façade au soleil, façade à l'ombre, colline, casbah, mer, mer profonde, lumières, étoiles
 const MOODS = {
-  night: ['#0B0A2A', '#1B1650', '#3A2C7A', '#8D86C9', '#4B4488', '#1A1546', '#2C2563', '#17134A', '#0B0928', 1, 1],
-  dawn: ['#232463', '#6B4A8E', '#F0A08A', '#C9A9C4', '#6F5A8F', '#3A2F66', '#5E4B85', '#3A3470', '#1A1746', 0.8, 0.45],
-  sunrise: ['#3F5C9E', '#E29A8C', '#FFD18A', '#FFE3C2', '#B98A93', '#6C5A86', '#A88AA0', '#4A5C8C', '#1E2C57', 0.25, 0],
-  morning: ['#2F86C4', '#86C3E0', '#FCE7C0', '#FFF8EA', '#C3BFCB', '#6E8FA6', '#D3D3D6', '#1C6F90', '#0C3F5F', 0, 0],
-  noon: ['#1674BC', '#5FB4DE', '#D4EFF0', '#FFFDF6', '#CBD3DA', '#6F9C9F', '#E3E6E4', '#116C8D', '#093C5C', 0, 0],
-  asr: ['#2C79AE', '#9CC3CC', '#FBD99A', '#FFF0CF', '#C2AE9F', '#86908A', '#DCCBB0', '#276B87', '#0E3A55', 0, 0],
-  gold: ['#4A5A96', '#E8A56A', '#FFC766', '#FFDFA3', '#A9796C', '#87656E', '#C99A7E', '#5B5A7E', '#1F2750', 0.2, 0],
-  sunset: ['#3B2A6E', '#C2506B', '#FF9A4A', '#FFB98A', '#7A4A74', '#51356A', '#8A557C', '#55336E', '#1C1442', 0.6, 0.15],
-  dusk: ['#17124A', '#55307C', '#C0597A', '#B190C4', '#574480', '#271C55', '#46346F', '#2C1F5C', '#100C33', 1, 0.8],
+  night: ['#0B0A2A', '#1B1650', '#3A2C7A', '#8D86C9', '#4B4488', '#1A1546', '#2C2563', '#28256E', '#0B0928', 1, 1],
+  dawn: ['#232463', '#6B4A8E', '#F0A08A', '#C9A9C4', '#6F5A8F', '#3A2F66', '#5E4B85', '#5A5096', '#1A1746', 0.8, 0.45],
+  sunrise: ['#3F5C9E', '#E29A8C', '#FFD18A', '#FFE3C2', '#B98A93', '#6C5A86', '#A88AA0', '#6680B4', '#1E2C57', 0.25, 0],
+  morning: ['#2F86C4', '#86C3E0', '#FCE7C0', '#FFF8EA', '#C3BFCB', '#6E8FA6', '#D3D3D6', '#2E9DBD', '#0B4A6B', 0, 0],
+  noon: ['#1674BC', '#5FB4DE', '#D4EFF0', '#FFFDF6', '#CBD3DA', '#6F9C9F', '#E3E6E4', '#1BA0BF', '#084A6A', 0, 0],
+  asr: ['#2C79AE', '#9CC3CC', '#FBD99A', '#FFF0CF', '#C2AE9F', '#86908A', '#DCCBB0', '#3C97B0', '#0E3A55', 0, 0],
+  gold: ['#4A5A96', '#E8A56A', '#FFC766', '#FFDFA3', '#A9796C', '#87656E', '#C99A7E', '#8A7698', '#1F2750', 0.2, 0],
+  sunset: ['#3B2A6E', '#C2506B', '#FF9A4A', '#FFB98A', '#7A4A74', '#51356A', '#8A557C', '#8A4A80', '#1C1442', 0.6, 0.15],
+  dusk: ['#17124A', '#55307C', '#C0597A', '#B190C4', '#574480', '#271C55', '#46346F', '#40307C', '#100C33', 1, 0.8],
 } as const;
 type Mood = keyof typeof MOODS;
 

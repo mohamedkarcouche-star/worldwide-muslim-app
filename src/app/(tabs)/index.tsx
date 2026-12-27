@@ -75,11 +75,11 @@ export default function PrayerScreen() {
           <Algiers minute={Math.floor(now.getTime() / 60_000)} times={schedule ? schedule.today : null} />
           <HangingLantern chain={74 * k} side="left" active={focused} />
           <HangingLantern chain={104 * k} side="right" active={focused} />
-          <View style={[s.next, { height: 132 * k }]}>
+          <View style={[s.next, { height: 116 * k }]}>
             {schedule ? (
               <>
-                <Text style={[s.nextName, { fontSize: 25 * k, lineHeight: 36 * k }]}>{t(schedule.next.name)}</Text>
-                <Text style={[s.nextTime, { fontSize: 54 * k, lineHeight: 60 * k }]}>{time(schedule.next.time)}</Text>
+                <Text style={[s.nextName, { fontSize: 24 * k, lineHeight: 32 * k }]}>{t(schedule.next.name)}</Text>
+                <Text style={[s.nextTime, { fontSize: 50 * k, lineHeight: 54 * k }]}>{time(schedule.next.time)}</Text>
                 <Text style={[s.nextIn, { fontSize: 16 * k, lineHeight: 24 * k }]}>{t('nextIn', { t: countdown })}</Text>
               </>
             ) : loading ? <ActivityIndicator color="#fff" size="large" /> : null}

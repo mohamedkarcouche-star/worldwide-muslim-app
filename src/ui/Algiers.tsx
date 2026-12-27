@@ -7,10 +7,11 @@ import { GOLD, NIGHT } from './theme';
 
 /** Dimensions du dessin. */
 export const W = 400;
-export const H = 490;
+export const H = 550;
 const SHORE = 342;
 
 // ---------- Tracés, calculés une seule fois ----------
+const dome = (x: number, y: number, w: number, h: number) => `M${x - w / 2} ${y}Q${x - w / 2} ${y - h * 0.8} ${x} ${y - h}Q${x + w / 2} ${y - h * 0.8} ${x + w / 2} ${y}Z`;
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 const box = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h${-w}Z`;
 /** Arc outrepassé, typique du Maghreb. */
@@ -72,7 +73,23 @@ const PALMS = [palm(34, 344, 44), palm(52, 344, 30), palm(330, 344, 34), palm(35
 const boat = (x: number, y: number, k: number) =>
   `M${x - 15 * k} ${y}H${x + 16 * k}Q${x + 11 * k} ${y + 6 * k} ${x + 5 * k} ${y + 6 * k}H${x - 8 * k}Q${x - 13 * k} ${y + 5 * k} ${x - 15 * k} ${y}Z`;
 const sail = (x: number, y: number, k: number) => `M${x + 12 * k} ${y - 2 * k}L${x - 10 * k} ${y - 2 * k}Q${x + 4 * k} ${y - 14 * k} ${x + 9 * k} ${y - 34 * k}Q${x + 15 * k} ${y - 16 * k} ${x + 12 * k} ${y - 2 * k}Z`;
-const RIPPLES = range(34).map((i) => { const x = (i * 97.3) % 400; const y = 352 + ((i * 53.7) % 118); const l = 7 + (y - 350) / 7; return `M${x.toFixed(0)} ${y.toFixed(0)}h${l.toFixed(0)}`; }).join('');
+// La mer : crêtes de vagues de plus en plus larges vers le premier plan.
+const wave = (row: number) => {
+  const y = 354 + row * 5 + row * row * 0.62;
+  const l = 9 + row * 2.1;
+  return range(Math.ceil(420 / l)).filter((i) => (i * 7 + row * 5) % 11 > 3).map((i) => `M${(i * l - (row % 2) * l * 0.5).toFixed(1)} ${y.toFixed(1)}q${(l / 2).toFixed(1)} ${(-l * 0.32).toFixed(1)} ${l.toFixed(1)} 0`).join('');
+};
+const WAVES_FAR = range(9).map(wave).join('');
+const WAVES_NEAR = range(5).map((i) => wave(i + 9)).join('');
+// La baie : la côte s'incurve de part et d'autre de l'eau.
+const COAST = 'M-4 344H118C84 348 58 356 46 370C38 380 20 388 -4 392ZM404 344H284C322 350 346 366 358 388C366 404 382 420 404 430Z';
+const BEACH = 'M160 336C140 340 128 342 118 344C84 348 58 356 46 370C38 380 20 388 -4 392M244 336C262 340 274 342 284 344C322 350 346 366 358 388C366 404 382 420 404 430';
+const VILLAS = [[372, 372, 13, 13], [386, 378, 14, 17], [364, 357, 11, 10], [379, 356, 12, 11], [18, 362, 11, 10], [30, 354, 10, 9], [376, 392, 11, 12]];
+const LAMPS = [[96, 349], [74, 354], [56, 362], [312, 350], [332, 358], [348, 371], [361, 390], [376, 410]];
+// L'Amirauté : jetée, arcades et phare.
+const PIER = 'M-4 396H92Q100 397 98 403L92 409H-4Z';
+const ADMIRALTY = range(4).map((i) => arch(24 + i * 11, 396, 8, 12)).join('');
+const TOWER = 'M76 396L78.500 357H87.500L90 396Z';
 const STARS = range(70).map((i) => ({ x: (i * 75.4877666) % 100, y: (i * 56.9840291) % 100, r: 0.5 + ((i * 7) % 5) * 0.24, o: 0.4 + ((i * 3) % 6) * 0.1 }));
 
 // Arc polylobé du palais, au premier plan.
@@ -228,7 +245,8 @@ function AlgiersView({ minute, times }: { minute: number; times: Record<PrayerNa
       <Orb body={scene.body} progress={scene.progress} horizon={k.horizon} />
       <Svg {...canvas}>
         <Defs>
-          <LinearGradient id="bay" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={k.sea} /><Stop offset="0.75" stopColor={k.deep} /><Stop offset="1" stopColor={k.deep} /></LinearGradient>
+          <LinearGradient id="bay" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={k.sea} /><Stop offset="0.22" stopColor={k.sea} /><Stop offset="0.62" stopColor={k.deep} /><Stop offset="1" stopColor={k.deep} /></LinearGradient>
+          <LinearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#FFE9A8" stopOpacity={0.7} /><Stop offset="1" stopColor="#FFE9A8" stopOpacity={0} /></LinearGradient>
           <LinearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={k.horizon} stopOpacity={0} /><Stop offset="1" stopColor={k.horizon} stopOpacity={0.55} /></LinearGradient>
         </Defs>
         {lights < 0.3 && <Path d="M196 178q5 -6 9 0q5 -6 9 0M222 164q4 -5 7 0q4 -5 7 0M232 190q3 -4 6 0q3 -4 6 0" fill="none" stroke={k.lit} strokeWidth={1.600} strokeLinecap="round" />}
@@ -237,16 +255,38 @@ function AlgiersView({ minute, times }: { minute: number; times: Record<PrayerNa
         <Path d={CASBAH_LIGHTS} fill="#FFC75A" opacity={lights} />
         <Rect y={250} width={W} height={SHORE - 250} fill="url(#haze)" />
         <Mosque scene={scene} id="m" />
+        {/* La mer, les reflets et les vagues */}
+        <Rect y={SHORE + 2} width={W} height={H - SHORE} fill="url(#bay)" />
+        <G transform={`translate(0 ${SHORE + 2 + 332 * 0.3}) scale(1 -0.3)`} opacity={0.22}><Mosque scene={scene} id="r" /></G>
+        <Path d={range(13).map((i) => { const w = 10 + i * 4; return `M${x - w / 2 + (i % 2 ? 4 : -4)} ${352 + i * 9}h${w}`; }).join('')} stroke={glint} strokeWidth={2.600} strokeLinecap="round" opacity={Math.abs(x - 200) < 105 ? 0.34 : 0.6} />
+        <Path d={WAVES_FAR} fill="none" stroke={k.lit} strokeWidth={1.100} strokeLinecap="round" opacity={0.5} />
+        <Path d={WAVES_NEAR} fill="none" stroke={k.lit} strokeWidth={1.500} strokeLinecap="round" opacity={0.24} />
+        {/* La côte de la baie */}
+        <Path d={COAST} fill={k.hill} />
+        <Path d={BEACH} fill="none" stroke={k.lit} strokeWidth={9} opacity={0.35} />
+        <Path d={BEACH} fill="none" stroke="#F3D49B" strokeWidth={5} opacity={0.35 + (1 - lights) * 0.6} />
+        <Path d={BEACH} fill="none" stroke="#fff" strokeWidth={1.300} strokeDasharray="14 4 7 5" transform="translate(0 4)" opacity={0.75} />
         <Rect y={330} width={W} height={16} fill={k.hill} /><Rect y={330} width={W} height={1.500} fill={GOLD} opacity={0.7} />
+        {VILLAS.map(([vx, vy, w, h]) => (
+          <G key={vx}><Path d={box(vx, vy, w, h)} fill={k.casbah} /><Path d={box(vx + w * 0.7, vy, w * 0.3, h)} fill={k.hill} opacity={0.5} />
+            <Path d={box(vx + 2.500, vy + 3.500, 2.200, 3.400)} fill={lights > 0.15 ? '#FFC75A' : k.hill} /></G>
+        ))}
+        {lights > 0.1 && LAMPS.map(([lx, ly]) => <G key={lx} opacity={lights}><Circle cx={lx} cy={ly} r={4.500} fill="#FFC75A" opacity={0.3} /><Circle cx={lx} cy={ly} r={1.500} fill="#FFE3A0" /></G>)}
         <Path d={PALMS} fill={k.deep} />
-        {/* La baie et ses reflets */}
-        <Rect y={SHORE + 3} width={W} height={H - SHORE} fill="url(#bay)" />
-        <G transform={`translate(0 ${SHORE + 3 + 332 * 0.42}) scale(1 -0.42)`} opacity={0.14}><Mosque scene={scene} id="r" /></G>
-        <Path d={range(11).map((i) => { const w = 9 + i * 3.200; return `M${x - w / 2 + (i % 2 ? 3 : -3)} ${351 + i * 9}h${w}`; }).join('')} stroke={glint} strokeWidth={2.200} strokeLinecap="round" opacity={Math.abs(x - 200) < 105 ? 0.2 : 0.42} />
-        <Path d={RIPPLES} stroke={k.horizon} strokeWidth={1} strokeLinecap="round" opacity={0.3} />
-        <Path d={`${boat(54, 382, 1)}${boat(350, 372, 0.8)}`} fill={k.deep} />
-        <Path d={`${sail(54, 382, 1)}${sail(350, 372, 0.8)}`} fill={k.lit} />
-        <Path d="M66 380V346M359.600 370V342" stroke={k.deep} strokeWidth={1.200} />
+        {/* Jetée et phare de l'Amirauté */}
+        <Path d={PIER} fill={k.shade} /><Path d={box(-4, 396, 98, 2)} fill={k.lit} />
+        <Path d={box(18, 380, 46, 16)} fill={k.lit} /><Path d={ADMIRALTY} fill={lights > 0.15 ? GOLD : k.shade} /><Path d={box(16, 378, 50, 2.500)} fill={k.casbah} />
+        <Path d={TOWER} fill={k.lit} /><Path d="M83 357H87.500L90 396H83Z" fill={k.shade} opacity={0.6} /><Path d="M77.600 371h10.800l.500 7h-11.800Z" fill="#A32A40" />
+        <Path d={box(76.500, 355, 13, 2.500)} fill={k.casbah} /><Path d={box(79.500, 347, 7, 8)} fill="#FFD66B" /><Path d={dome(83, 347, 11, 7)} fill="#A32A40" />
+        {lights > 0.1 && <><Path d="M83 351L210 336V366Z" fill="url(#beam)" opacity={lights} /><Circle cx={83} cy={351} r={9} fill="#FFE3A0" opacity={0.35 * lights} /></>}
+        {/* Voiliers */}
+        {[[306, 404, 1.15], [176, 372, 0.55], [244, 384, 0.7]].map(([bx, by, z]) => (
+          <G key={bx}>
+            <Path d={`M${bx - 13 * z} ${by + 9 * z}h${24 * z}M${bx - 8 * z} ${by + 13 * z}h${17 * z}`} stroke={k.lit} strokeWidth={1.400 * z} strokeLinecap="round" opacity={0.5} />
+            <Path d={`M${bx + 12.500 * z} ${by}V${by - 36 * z}`} stroke={k.deep} strokeWidth={1.300 * z} />
+            <Path d={sail(bx, by, z)} fill={k.lit} /><Path d={boat(bx, by, z)} fill={k.deep} />
+          </G>
+        ))}
       </Svg>
       <Svg {...canvas}>
         <Defs><LinearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={NIGHT[0]} /><Stop offset="1" stopColor="#2C1A52" /></LinearGradient></Defs>
