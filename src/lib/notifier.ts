@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import type { Alert, AlertSound } from './alerts';
+import type { Alert } from './alerts';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
@@ -8,7 +8,7 @@ Notifications.setNotificationHandler({
 
 /** Vrai si l'application peut sonner même fermée. */
 export const RINGS_WHEN_CLOSED = true;
-type Audible = Exclude<AlertSound, 'off'>;
+type Audible = Alert['sound'];
 // iOS limite les sons de notification à 30 s : extrait coupé sur une pause. Android joue l'adhan entier.
 const IOS: Record<Audible, string> = { beep: 'prayer_beep.wav', makkah: 'adhan_makkah_short.wav', madinah: 'adhan_madinah_short.wav' };
 const ANDROID: Record<Audible, string> = { beep: 'prayer_beep.wav', makkah: 'adhan_makkah.mp3', madinah: 'adhan_madinah.mp3' };
@@ -35,19 +35,18 @@ async function schedule(sound: Audible, date: Date, title: string, channelName: 
 let run = 0;
 let queue: Promise<void> = Promise.resolve();
 /** Remplace toutes les alertes programmées. */
-export function sync(alerts: Alert[], sound: AlertSound, title: (a: Alert) => string, channelName: string) {
+export function sync(alerts: Alert[], title: (a: Alert) => string, channelName: string) {
   const id = ++run;
   queue = queue.then(async () => {
     if (id !== run) return;
     await Notifications.cancelAllScheduledNotificationsAsync();
-    if (sound === 'off') return;
     for (const a of alerts) {
       if (id !== run) return;
-      await schedule(sound, a.time, title(a), channelName);
+      await schedule(a.sound, a.time, title(a), channelName);
     }
   }).catch((e) => console.warn('Alertes de prière', e));
 }
 /** Essai : notification dans 5 secondes, le temps de verrouiller le téléphone. */
-export function test(sound: AlertSound, title: string, channelName: string) {
-  if (sound !== 'off') schedule(sound, new Date(Date.now() + 5000), title, channelName).catch((e) => console.warn('Essai', e));
+export function test(sound: Audible, title: string, channelName: string) {
+  schedule(sound, new Date(Date.now() + 5000), title, channelName).catch((e) => console.warn('Essai', e));
 }

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ALERT_PRAYERS, upcomingAlerts } from '../src/lib/alerts.ts';
+import { ALERT_PRAYERS, migrateAlerts, upcomingAlerts, type AlertSounds } from '../src/lib/alerts.ts';
 import { CITIES } from '../src/lib/cities.ts';
 import { STRINGS } from '../src/lib/i18n.ts';
 import { BOOK_NAMES } from '../src/lib/hadithNames.ts';
 import { angleDelta, distanceToKaabaKm, getSchedule, METHODS, methodForCountry, PRAYERS, qiblaBearing, type MethodId } from '../src/lib/prayer.ts';
-import { firstTrack, trackUrl } from '../src/lib/reciters.ts';
+import { afterTrack, firstTrack, trackUrl } from '../src/lib/reciters.ts';
 import { current, START, tap, undo, type Tasbeeh } from '../src/lib/tasbeeh.ts';
 import { fold, matchers } from '../src/lib/text.ts';
 
@@ -138,14 +138,27 @@ test('horaires : la progression va de 0 à 1 entre deux prières, y compris la n
 });
 
 test('alertes : 12 jours dans l’ordre, sans doublon, prières choisies seulement', () => {
+  const every: AlertSounds = Object.fromEntries(ALERT_PRAYERS.map((p) => [p, 'beep']));
   for (const [now, input] of [['2026-12-26T12:00:00Z', paris], ['2026-03-28T22:30:00Z', paris], ['2026-06-21T23:30:00Z', { ...paris, latitude: 59.91, longitude: 10.75, timeZone: 'Europe/Oslo' }], ['2026-01-01T09:00:00Z', { ...paris, latitude: 21.3, longitude: -157.86, timeZone: 'Pacific/Honolulu' }]] as const) {
     const at = new Date(now);
-    const all = upcomingAlerts(input, at, ALERT_PRAYERS, 60);
+    const all = upcomingAlerts(input, at, every, 60);
     assert.equal(all.length, 60);
     assert.ok(all.every((a, i) => a.time > (i ? all[i - 1].time : at)), now);
     assert.deepEqual(ALERT_PRAYERS.map((p) => all.filter((a) => a.prayer === p).length), [12, 12, 12, 12, 12], now);
   }
-  const two = upcomingAlerts(paris, new Date('2026-12-26T12:00:00Z'), ['fajr', 'maghrib'], 4);
-  assert.deepEqual(two.map((a) => a.prayer), ['maghrib', 'fajr', 'maghrib', 'fajr']);
-  assert.deepEqual(upcomingAlerts(paris, new Date(), [], 60), []);
+  const two = upcomingAlerts(paris, new Date('2026-12-26T12:00:00Z'), { fajr: 'makkah', maghrib: 'beep', asr: 'off' }, 4);
+  assert.deepEqual(two.map((a) => [a.prayer, a.sound]), [['maghrib', 'beep'], ['fajr', 'makkah'], ['maghrib', 'beep'], ['fajr', 'makkah']]);
+  assert.deepEqual(upcomingAlerts(paris, new Date(), {}, 60), []);
+});
+
+test('alertes : anciens réglages conservés', () => {
+  assert.deepEqual(migrateAlerts({ alertSound: 'madinah', alertPrayers: ['fajr', 'isha'] }), { fajr: 'madinah', isha: 'madinah' });
+  assert.deepEqual([migrateAlerts({}), migrateAlerts({ alertSound: 'off', alertPrayers: ['fajr'] }), migrateAlerts({ alerts: { asr: 'beep' }, alertSound: 'makkah' })], [{}, {}, { asr: 'beep' }]);
+});
+
+test('répétition : chaque verset N fois, la basmala une seule fois', () => {
+  const heard: number[] = [];
+  for (let s = { verse: 0, pass: 1 }; s.verse <= 3; s = afterTrack(s.verse, s.pass, 3)) heard.push(s.verse);
+  assert.deepEqual(heard, [0, 1, 1, 1, 2, 2, 2, 3, 3, 3]);
+  assert.deepEqual(afterTrack(4, 4, 2), { verse: 5, pass: 1 }); // réglage baissé en cours d'écoute
 });

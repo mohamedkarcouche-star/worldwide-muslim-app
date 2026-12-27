@@ -3,15 +3,15 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getSchedule, methodForCountry, METHODS, PRAYERS } from '../../lib/prayer';
-import { ALERT_LABEL } from '../../lib/i18n';
+import { getSchedule, methodForCountry, METHODS, PRAYERS, type PrayerName } from '../../lib/prayer';
 import { useSettings } from '../../lib/settings';
 import { usePrayerAlerts } from '../../lib/usePrayerAlerts';
 import { usePlace } from '../../lib/usePlace';
 import { Icon } from '../../ui/Icon';
-import { Button } from '../../ui/kit';
+import { Button, Signature } from '../../ui/kit';
 import { Qibla } from '../../ui/Qibla';
-import { Garland, HangingLantern, Lantern, NightCity } from '../../ui/ornaments';
+import { Garland, HangingLantern, NightCity } from '../../ui/ornaments';
+import { PrayerRow } from '../../ui/PrayerRow';
 import { DISPLAY, useColors } from '../../ui/theme';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -22,6 +22,7 @@ export default function PrayerScreen() {
   const focused = useIsFocused();
   const { settings, t, rtl } = useSettings();
   const { place, error, loading, refresh } = usePlace(settings.city);
+  const [open, setOpen] = useState<PrayerName | null>(null);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
@@ -33,7 +34,6 @@ export default function PrayerScreen() {
   const input = place && { latitude: place.latitude, longitude: place.longitude, timeZone: place.timeZone, hanafi: settings.hanafi, method };
   const schedule = input && getSchedule(input, now);
   usePrayerAlerts(input, now);
-  const alertsOn = settings.alertSound !== 'off';
   const time = (d: Date) => d.toLocaleTimeString(settings.lang, { hour: '2-digit', minute: '2-digit', hourCycle: settings.lang === 'ar' ? 'h23' : undefined, timeZone: place?.timeZone });
   const left = schedule ? Math.max(0, Math.floor((schedule.next.time.getTime() - now.getTime()) / 1000)) : 0;
   const countdown = `${Math.floor(left / 3600)}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`;
@@ -93,33 +93,20 @@ export default function PrayerScreen() {
         {schedule && place && (
           <>
             <View style={[s.card, { backgroundColor: c.card }]}>
-              {PRAYERS.map((p, i) => {
+              {PRAYERS.map((p) => {
                 const on = p === schedule.next.name;
-                return (
-                  <View key={p} accessible style={[s.prayer, row, on && { backgroundColor: c.glow }]}>
-                    <Lantern width={24} lit={on} line={on ? c.accent : c.soft} />
-                    <Text style={[s.prayerName, align, { color: on ? c.accent : p === 'sunrise' ? c.soft : c.ink, fontFamily: on ? DISPLAY : undefined }]}>{t(p)}</Text>
-                    {alertsOn && settings.alertPrayers.includes(p) && <Icon name="bell" size={17} color={on ? c.accent : c.soft} />}
-                    <Text style={[s.prayerTime, { color: on ? c.accent : p === 'sunrise' ? c.soft : c.ink, fontWeight: on ? '700' : '500' }]}>{time(schedule.today[p])}</Text>
-                  </View>
-                );
+                return <PrayerRow key={p} prayer={p} time={time(schedule.today[p])} next={on} open={open === p} onToggle={() => setOpen(open === p ? null : p)} />;
               })}
+              {!open && <Text style={[s.hint, { color: c.soft }]}>{t('tapPrayer')}</Text>}
             </View>
             <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={s.method}>
               <Text style={[s.methodText, align, { color: c.soft }]}>{t('method')} : {METHODS[method].label}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={[s.alert, row, { backgroundColor: c.card }]}>
-              <Icon name="bell" color={c.accent} />
-              <View style={{ flex: 1 }}>
-                <Text style={[align, { color: c.ink, fontSize: 17, fontWeight: '600' }]}>{t('alerts')}</Text>
-                <Text style={[align, { color: c.soft, fontSize: 15, marginTop: 2 }]}>{t(ALERT_LABEL[settings.alertSound])}</Text>
-              </View>
-              <Icon name="chevron" color={c.soft} size={20} flip={rtl} />
             </Pressable>
             <Qibla place={place} focused={focused} />
             <Button kind="plain" label={t('mosques')} onPress={openMosques} />
           </>
         )}
+        <Signature />
       </View>
     </ScrollView>
   );
@@ -138,11 +125,8 @@ const s = StyleSheet.create({
   nextIn: { color: '#fff', fontSize: 17, fontVariant: ['tabular-nums'] },
   body: { padding: 16, gap: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
   card: { borderRadius: 24, padding: 6 },
-  alert: { borderRadius: 24, padding: 18, gap: 14, alignItems: 'center' },
+  hint: { fontSize: 14, textAlign: 'center', paddingVertical: 10 },
   method: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 20, marginVertical: -8 },
   methodText: { fontSize: 14, lineHeight: 20 },
   message: { fontSize: 16, lineHeight: 23 },
-  prayer: { gap: 14, alignItems: 'center', minHeight: 54, borderRadius: 18, paddingHorizontal: 14 },
-  prayerName: { flex: 1, fontSize: 18, lineHeight: 28 },
-  prayerTime: { fontSize: 19, fontVariant: ['tabular-nums'] },
 });

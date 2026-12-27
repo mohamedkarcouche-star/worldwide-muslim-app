@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { isRtl } from '../../lib/languages';
 import { loadText, SURAHS } from '../../lib/quran';
 import { changeReciter, play, toggle, useRecitation } from '../../lib/recitation';
-import { RECITERS, type ReciterId } from '../../lib/reciters';
+import { MAX_REPEAT, RECITERS, type ReciterId } from '../../lib/reciters';
 import { useSettings } from '../../lib/settings';
 import { Icon } from '../../ui/Icon';
 import { BackBar, Button, TranslationToggle } from '../../ui/kit';
@@ -73,6 +73,20 @@ export default function SurahScreen() {
                   );
                 })}
               </View>
+              <View style={s.repeat}>
+                <Text style={{ color: c.soft, fontSize: 15 }}>{t('repeatVerse')}</Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {Array.from({ length: MAX_REPEAT }, (_, i) => i + 1).map((n) => {
+                    const on = settings.repeat === n;
+                    return (
+                      <Pressable key={n} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${t('repeatVerse')} : ${n}`} onPress={() => update({ repeat: n })}
+                        style={[s.times, { borderColor: on ? c.accent : c.line, backgroundColor: on ? c.glow : 'transparent' }]}>
+                        <Text style={{ fontSize: 16, fontWeight: on ? '700' : '400', color: on ? c.accent : c.ink }}>×{n}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
               {!here && <Button label={t('listen')} onPress={() => play(settings.reciter, surah.id)} />}
               {surah.id !== 1 && surah.id !== 9 && <Text style={[s.basmala, { color: reciting === 0 ? c.accent : c.ink }]}>{BASMALA}</Text>}
             </View>
@@ -103,6 +117,8 @@ const s = StyleSheet.create({
   header: { alignItems: 'center', paddingTop: 16, paddingBottom: 12, gap: 16 },
   voices: { flexDirection: 'row', gap: 10, width: '100%' },
   voice: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  repeat: { alignItems: 'center', gap: 8 },
+  times: { width: 50, height: 44, borderWidth: 1, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   tools: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   play: { width: 48, height: 44, alignItems: 'center', justifyContent: 'center' },
   name: { fontFamily: ARABIC, fontSize: 36, lineHeight: 76 },

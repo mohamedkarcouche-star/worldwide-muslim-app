@@ -16,6 +16,11 @@ export function Button({ label, onPress, kind = 'primary' }: { label: string; on
   );
 }
 
+export function Signature() {
+  const c = useColors();
+  return <Text style={[s.signature, { color: c.accent }]}>Designed by MK for the worldwide Muslim community</Text>;
+}
+
 export function BackBar({ title, right }: { title: string; right?: ReactNode }) {
   const c = useColors();
   const { t, rtl } = useSettings();
@@ -44,6 +49,7 @@ export function TranslationToggle() {
 }
 
 const s = StyleSheet.create({
+  signature: { fontSize: 14, lineHeight: 22, fontWeight: '600', letterSpacing: 0.3, textAlign: 'center', paddingVertical: 12 },
   toggle: { minHeight: 44, justifyContent: 'center', borderWidth: 1, borderRadius: 22, paddingHorizontal: 14, marginHorizontal: 8 },
   button: { minHeight: 48, paddingHorizontal: 20, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },

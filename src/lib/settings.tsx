@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ALERT_PRAYERS, type AlertSound } from './alerts';
+import { migrateAlerts, type AlertSounds } from './alerts';
 import { STRINGS, translateKey, type StringKey, type UiLang } from './i18n';
 import { QURAN_LANGS, type QuranLang } from './languages';
-import type { MethodId, PrayerName } from './prayer';
+import type { MethodId } from './prayer';
+import { setRepeat } from './recitation';
 import type { ReciterId } from './reciters';
 
 export interface Settings {
@@ -14,8 +15,9 @@ export interface Settings {
   method: MethodId | 'auto';
   hanafi: boolean;
   reciter: ReciterId;
-  alertSound: AlertSound;
-  alertPrayers: PrayerName[];
+  alerts: AlertSounds;
+  /** Nombre d'écoutes de chaque verset, de 1 à 5. */
+  repeat: number;
   /** null = GPS */
   city: string | null;
   lastRead: { surah: number; verse: number } | null;
@@ -27,7 +29,7 @@ function defaults(): Settings {
     lang: code in STRINGS ? (code as UiLang) : 'en',
     quranLang: (QURAN_LANGS as readonly string[]).includes(code) ? (code as QuranLang) : code === 'ar' ? 'fr' : 'en',
     showTranslation: code !== 'ar',
-    method: 'auto', hanafi: false, reciter: 'sudais', alertSound: 'off', alertPrayers: [...ALERT_PRAYERS], city: null, lastRead: null,
+    method: 'auto', hanafi: false, reciter: 'sudais', alerts: {}, repeat: 1, city: null, lastRead: null,
   };
 }
 
@@ -45,12 +47,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
-      .then((raw) => setSettings({ ...defaults(), ...(raw ? JSON.parse(raw) : {}) }))
+      .then((raw) => {
+        const { alertSound, alertPrayers, ...saved } = raw ? JSON.parse(raw) : {};
+        setSettings({ ...defaults(), ...saved, alerts: migrateAlerts({ alerts: saved.alerts, alertSound, alertPrayers }) });
+      })
       .catch(() => setSettings(defaults()));
   }, []);
   useEffect(() => {
     if (settings) AsyncStorage.setItem(KEY, JSON.stringify(settings)).catch(() => {});
   }, [settings]);
+
+  const repeat = settings?.repeat;
+  useEffect(() => { if (repeat) setRepeat(repeat); }, [repeat]);
 
   const update = useCallback((patch: Partial<Settings>) => setSettings((s) => (s ? { ...s, ...patch } : s)), []);
   const value = useMemo<Ctx | null>(() => settings && {

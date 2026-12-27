@@ -17,10 +17,10 @@ const PATHS = {
   next: 'M6 6v12l9-6zM18 6v12',
   undo: 'M8 5L4 9l4 4M4 9h9.500a5.500 5.500 0 0 1 0 11H9',
 } as const;
-export function Icon({ name, color, size = 24, flip }: { name: keyof typeof PATHS; color: string; size?: number; flip?: boolean }) {
+export function Icon({ name, color, size = 24, flip, fill }: { name: keyof typeof PATHS; color: string; size?: number; flip?: boolean; fill?: boolean }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={flip ? { transform: [{ scaleX: -1 }] } : undefined}>
-      <Path d={PATHS[name]} stroke={color} strokeWidth={name === 'pause' ? 3 : 1.7} fill={name === 'play' || name === 'next' ? color : 'none'} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={PATHS[name]} stroke={color} strokeWidth={name === 'pause' ? 3 : 1.7} fill={fill || name === 'play' || name === 'next' ? color : 'none'} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
