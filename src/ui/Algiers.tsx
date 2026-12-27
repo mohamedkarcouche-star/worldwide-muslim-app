@@ -27,6 +27,10 @@ const star8 = (x: number, y: number, r: number) => `${range(16).map((i) => {
 }).join('')}Z`;
 
 // Contours relevés sur une photo de la Djamaa el Djazaïr, vue d'angle.
+/** Place de la mosquée dans le paysage : taille, décalage, sol. */
+const SIZE = 0.75;
+const SHIFT = 20;
+const PLACE = `translate(${SHIFT} ${330 * (1 - SIZE)}) scale(${SIZE})`;
 const poly = (...pts: number[][]) => `M${pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
 // Minaret : tour carrée, bande d'entrelacs coupée de fenêtres, grand cube de verre au sommet.
 const TOWER_SIDE = poly([98.4, 148], [103.6, 146], [103.6, 262], [98.4, 262]);
@@ -60,8 +64,6 @@ const COURSES = 'M82.900 285L250 299M82.900 306H252M82.900 320H252M137 236L363 2
 // Portique : colonnes blanches évasées comme des tulipes.
 const PORTICO = box(253, 295, 94, 36);
 const TULIPS = range(9).map((i) => { const x = 253.500 + i * 11.6; return `M${x - 0.900} 331V311C${x - 1} 303 ${x - 3.600} 299 ${x - 5.800} 295H${x + 5.800}C${x + 3.600} 299 ${x + 1} 303 ${x + 0.900} 311V331Z`; }).join('');
-const tree = (x: number, h: number) => `M${x - 0.7} 332V${332 - h}h1.4V332Z${[[-4, 0, 4.5], [4, -1, 4.5], [0, -5, 5], [-1, 2, 4]].map(([dx, dy, q]) => `M${x + dx - q} ${330 - h + dy}a${q} ${q * 0.8} 0 1 0 ${q * 2} 0a${q} ${q * 0.8} 0 1 0 ${-q * 2} 0Z`).join('')}`;
-const TREES = [tree(74, 21), tree(92, 13), tree(178, 26), tree(191, 21), tree(228, 23), tree(241, 28)].join('');
 
 // Scintillement : éclats posés sur les arêtes, répartis en groupes qui s'allument tour à tour.
 const GLINTS = [
@@ -70,10 +72,20 @@ const GLINTS = [
   [[115, 177, 7], [196, 199, 5], [172, 226, 5], [262, 232, 7], [259, 297, 5], [110, 253, 5]],
   [[104, 113, 6], [226, 220, 6], [300, 238, 7], [152, 262, 5], [120, 140, 5], [341, 300, 5]],
 ];
+const GLINTS_PLACED = GLINTS.map((group) => group.map(([x, y, q]) => [SHIFT + x * SIZE, 330 - (330 - y) * SIZE, q * 0.85]));
 const spark = ([x, y, size]: number[]) => { const q = size * 1.7; return `M${x} ${y - q}Q${x} ${y} ${x + q} ${y}Q${x} ${y} ${x} ${y + q}Q${x} ${y} ${x - q} ${y}Q${x} ${y} ${x} ${y - q}Z`; };
 
+// Maqam Echahid, le mémorial des martyrs : trois palmes de béton dressées sur la colline (repère de la photo, réduit).
+const MARTYRS = { x: 331, y: 249, k: 0.09 };
+const PALM_BACK = 'M587 770V650Q640 560 662 430Q690 560 745 650V770Z';
+const PALM_LEFT = 'M571 113L603 115L594 75C602 80 612 120 620 150C640 230 655 330 658 440C650 540 600 650 530 770H330V720C420 690 465 660 500 610C530 570 552 530 567 490C578 400 578 250 571 113Z';
+const PALM_RIGHT = 'M745 113L716 115L724 75C716 80 708 110 704 130C685 230 670 330 668 440C680 540 720 650 800 770H1000V720C905 690 865 660 830 610C795 570 775 535 762 500C748 400 746 250 745 113Z';
+const PALM_EDGES = 'M571 113L603 115C625 230 640 320 638 380C600 430 580 470 567 490C578 400 578 250 571 113ZM745 113L716 115C697 200 685 300 690 380C720 440 745 480 762 500C748 400 746 250 745 113Z';
+const PALM_TOWER = 'M632 235Q632 182 659 180Q686 182 686 235L678 440H645Z';
+const GROVE = range(13).map((i) => { const x = 292 + i * 6.4; const q = 4 + (i * 5) % 4; const y = 250 + Math.max(0, Math.abs(i - 6) - 3) * 1.8; return `M${x - q} ${y}a${q} ${q} 0 1 0 ${q * 2} 0a${q} ${q} 0 1 0 ${-q * 2} 0Z`; }).join('');
+
 // Alger la Blanche : maisons cubiques de la casbah, étagées sur les collines.
-const hill = (x: number) => 292 - 52 * Math.exp(-(((x - 30) / 70) ** 2)) - 44 * Math.exp(-(((x - 372) / 60) ** 2)) - 14 * Math.exp(-(((x - 215) / 60) ** 2));
+const hill = (x: number) => 292 - 52 * Math.exp(-(((x - 30) / 70) ** 2)) - 46 * Math.exp(-(((x - 334) / 62) ** 4)) - 14 * Math.exp(-(((x - 215) / 60) ** 2));
 const HILL = `M-10 ${SHORE}V${hill(-10)}${range(43).map((i) => `L${i * 10 - 10} ${(hill(i * 10 - 10)).toFixed(1)}`).join('')}V${SHORE}Z`;
 const HOUSES = range(120).map((i) => {
   const x = (i * 61.803) % 400;
@@ -81,18 +93,21 @@ const HOUSES = range(120).map((i) => {
   const top = hill(x + w / 2);
   const y = top - 5 + ((i * 37) % 100) / 100 * (SHORE - 16 - top);
   return { x: x - 2, y, w, h: 9 + ((i * 5) % 7) };
-}).sort((a, b) => a.y - b.y);
+}).filter((h) => Math.abs(h.x + h.w / 2 - MARTYRS.x) > 42 || h.y > hill(h.x + h.w / 2) + 20).sort((a, b) => a.y - b.y);
 const CASBAH = HOUSES.map((h) => box(h.x, h.y, h.w, h.h)).join('');
 const CASBAH_SHADE = HOUSES.map((h) => box(h.x + h.w * 0.66, h.y, h.w * 0.34, h.h)).join('');
 const CASBAH_LIGHTS = HOUSES.map((h) => box(h.x + 2.2, h.y + 3.4, 1.8, 2.8)).join('');
 
-const palm = (x: number, y: number, h: number) => {
+const palm = (x: number, y: number, h: number, z = 1) => {
   const t = y - h;
   const leaves = [[-15, 3], [-12, -6], [-5, -11], [5, -11], [12, -6], [15, 3], [-9, 9], [9, 9]]
-    .map(([dx, dy]) => `M${x} ${t}Q${x + dx * 0.55} ${t + dy - 6} ${x + dx} ${t + dy}Q${x + dx * 0.5} ${t + dy - 1.500} ${x} ${t + 2}Z`).join('');
-  return `M${x - 1.600} ${y}Q${x + 1} ${y - h / 2} ${x - 0.800} ${t}H${x + 0.800}Q${x + 3} ${y - h / 2} ${x + 1.600} ${y}Z${leaves}`;
+    .map((leaf) => leaf.map((v) => v * z)).map(([dx, dy]) => `M${x} ${t}Q${x + dx * 0.55} ${t + dy - 6 * z} ${x + dx} ${t + dy}Q${x + dx * 0.5} ${t + dy - 1.500} ${x} ${t + 2}Z`).join('');
+  const trunk = 1.6 * z;
+  return `M${x - trunk} ${y}Q${x + 1} ${y - h / 2} ${x - trunk / 2} ${t}H${x + trunk / 2}Q${x + 1 + trunk} ${y - h / 2} ${x + trunk} ${y}Z${leaves}`;
 };
-const PALMS = [palm(32, 344, 40), palm(52, 344, 27), palm(354, 344, 72), palm(379, 344, 56), palm(332, 344, 30)].join('');
+// Allée de palmiers, tout le long de la façade.
+const AVENUE = range(12).map((i) => palm(50 + i * 21.5, 339, i % 2 ? 25 : 32, 0.66)).join('');
+const PALMS = [palm(26, 344, 32), palm(303, 344, 42), palm(320, 344, 29), palm(368, 344, 34), palm(382, 344, 46)].join('');
 const boat = (x: number, y: number, k: number) =>
   `M${x - 15 * k} ${y}H${x + 16 * k}Q${x + 11 * k} ${y + 6 * k} ${x + 5 * k} ${y + 6 * k}H${x - 8 * k}Q${x - 13 * k} ${y + 5 * k} ${x - 15 * k} ${y}Z`;
 const sail = (x: number, y: number, k: number) => `M${x + 12 * k} ${y - 2 * k}L${x - 10 * k} ${y - 2 * k}Q${x + 4 * k} ${y - 14 * k} ${x + 9 * k} ${y - 34 * k}Q${x + 15 * k} ${y - 16 * k} ${x + 12 * k} ${y - 2 * k}Z`;
@@ -198,7 +213,7 @@ function Mosque({ scene, id }: { scene: Scene; id: string }) {
   const side = `url(#${id}side)`;
   const front = `url(#${id}front)`;
   return (
-    <G>
+    <G transform={PLACE}>
       <Defs>
         <LinearGradient id={`${id}front`} x1="0" y1="0" x2="1" y2="0.25">
           <Stop offset="0" stopColor={lit} /><Stop offset="0.45" stopColor={lit} /><Stop offset="1" stopColor={fromLeft ? shade : lit} />
@@ -248,6 +263,29 @@ function Mosque({ scene, id }: { scene: Scene; id: string }) {
   );
 }
 
+/** Mémorial des martyrs, au loin : adouci par la brume du moment. */
+function Martyrs({ scene }: { scene: Scene }) {
+  const { lit, shade, horizon } = scene.colors;
+  const green = Math.max(0, (scene.lights - 0.3) / 0.7); // éteint après le lever du soleil
+  return (
+    <G transform={`translate(${MARTYRS.x - 660 * MARTYRS.k} ${MARTYRS.y - 770 * MARTYRS.k}) scale(${MARTYRS.k})`}>
+      <Defs>
+        <RadialGradient id="greenHalo" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#2BE88A" stopOpacity={0.55} /><Stop offset="1" stopColor="#2BE88A" stopOpacity={0} /></RadialGradient>
+        <LinearGradient id="greenLight" x1="0" y1="1" x2="0" y2="0"><Stop offset="0" stopColor="#B6FFD2" stopOpacity={0.9} /><Stop offset="0.45" stopColor="#35E08A" stopOpacity={0.65} /><Stop offset="1" stopColor="#1FC776" stopOpacity={0.45} /></LinearGradient>
+      </Defs>
+      <Circle cx={660} cy={480} r={620} fill="url(#greenHalo)" opacity={green} />
+      <Path d="M657 185V56" stroke={shade} strokeWidth={13} />
+      <Path d={PALM_BACK} fill={shade} /><Path d={PALM_TOWER} fill={lit} /><Path d="M640 262h42M660 285V415" stroke={shade} strokeWidth={14} />
+      <Path d={PALM_LEFT} fill={lit} /><Path d={PALM_RIGHT} fill={lit} /><Path d={PALM_EDGES} fill={shade} opacity={0.75} />
+      {[PALM_BACK, PALM_TOWER, PALM_LEFT, PALM_RIGHT].map((d) => <Path key={d} d={d} fill={horizon} opacity={0.22} />)}
+      {/* Le soir, éclairage vert comme à Alger */}
+      {[PALM_BACK, PALM_TOWER, PALM_LEFT, PALM_RIGHT].map((d) => <Path key={d} d={d} fill="#0E9A57" opacity={green * 0.62} />)}
+      {[PALM_TOWER, PALM_LEFT, PALM_RIGHT].map((d) => <Path key={d} d={d} fill="url(#greenLight)" opacity={green} />)}
+      <Path d={PALM_EDGES} fill="#04532F" opacity={green * 0.5} />
+    </G>
+  );
+}
+
 /** Éclats dorés sur la mosquée, le matin et le soir. */
 function Sparkles({ strength, active }: { strength: number; active: boolean }) {
   const clock = useRef(new Animated.Value(0)).current;
@@ -264,7 +302,7 @@ function Sparkles({ strength, active }: { strength: number; active: boolean }) {
   }, [active, clock]);
   return (
     <View style={[StyleSheet.absoluteFill, { opacity: strength }]}>
-      {GLINTS.map((group, g) => {
+      {GLINTS_PLACED.map((group, g) => {
         const peak = 0.14 + g * 0.24;
         return (
           <Animated.View key={g} style={[StyleSheet.absoluteFill, { opacity: clock.interpolate({ inputRange: [0, peak - 0.13, peak, peak + 0.13, 1], outputRange: [g % 2 ? 0.5 : 0.15, 0.1, 1, 0.1, g % 2 ? 0.5 : 0.15] }) }]}>
@@ -311,6 +349,7 @@ function AlgiersView({ minute, times, active }: { minute: number; active: boolea
         </Defs>
         {lights < 0.3 && <Path transform="translate(-34 -46)" d="M196 178q5 -6 9 0q5 -6 9 0M222 164q4 -5 7 0q4 -5 7 0M232 190q3 -4 6 0q3 -4 6 0" fill="none" stroke={k.lit} strokeWidth={1.600} strokeLinecap="round" />}
         <Path d={HILL} fill={k.hill} />
+        <Martyrs scene={scene} /><Path d={GROVE} fill={k.hill} /><Path d={GROVE} fill={k.deep} opacity={0.35} />
         <Path d={CASBAH} fill={k.casbah} /><Path d={CASBAH_SHADE} fill={k.hill} opacity={0.55} /><Path d={CASBAH_LIGHTS} fill={k.hill} />
         <Path d={CASBAH_LIGHTS} fill="#FFC75A" opacity={lights} />
         <Rect y={250} width={W} height={SHORE - 250} fill="url(#haze)" />
@@ -332,7 +371,7 @@ function AlgiersView({ minute, times, active }: { minute: number; active: boolea
             <Path d={box(vx + 2.500, vy + 3.500, 2.200, 3.400)} fill={lights > 0.15 ? '#FFC75A' : k.hill} /></G>
         ))}
         {lights > 0.1 && LAMPS.map(([lx, ly]) => <G key={lx} opacity={lights}><Circle cx={lx} cy={ly} r={4.500} fill="#FFC75A" opacity={0.3} /><Circle cx={lx} cy={ly} r={1.500} fill="#FFE3A0" /></G>)}
-        <Path d={TREES} fill={k.deep} /><Path d={PALMS} fill={k.deep} />
+        <Path d={AVENUE} fill={k.deep} /><Path d={PALMS} fill={k.deep} />
         {/* Jetée et phare de l'Amirauté */}
         <Path d={PIER} fill={k.shade} /><Path d={box(-4, 396, 98, 2)} fill={k.lit} />
         <Path d={box(18, 380, 46, 16)} fill={k.lit} /><Path d={ADMIRALTY} fill={lights > 0.15 ? GOLD : k.shade} /><Path d={box(16, 378, 50, 2.500)} fill={k.casbah} />
