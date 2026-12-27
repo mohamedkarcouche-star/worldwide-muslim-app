@@ -7,7 +7,8 @@ import { LANG_NAMES, QURAN_LANGS } from '../lib/languages';
 import { METHODS, type MethodId } from '../lib/prayer';
 import { changeReciter } from '../lib/recitation';
 import { RECITERS, type ReciterId } from '../lib/reciters';
-import { useSettings } from '../lib/settings';
+import { useSettings, type SceneId } from '../lib/settings';
+import { SCENES } from '../ui/CityScene';
 import { Icon } from '../ui/Icon';
 import { BackBar, Signature } from '../ui/kit';
 import { useColors } from '../ui/theme';
@@ -48,6 +49,8 @@ export default function SettingsScreen() {
     <SafeAreaView style={{ flex: 1 }}>
       <BackBar title={t('settings')} />
       <ScrollView contentContainerStyle={s.list}>
+        <Picker<SceneId> title={t('scenery')} value={settings.scene} onChange={(scene) => update({ scene })}
+          options={(Object.keys(SCENES) as SceneId[]).map((k) => [k, t(SCENES[k].label)])} />
         <Picker title={t('location')} value={settings.city ?? 'gps'} onChange={(v) => update({ city: v === 'gps' ? null : v })}
           options={[['gps', t('myPosition')], ...CITIES.map((x): [string, string] => [x.name, x.name])]} />
         <Picker<MethodId | 'auto'> title={t('method')} value={settings.method} onChange={(method) => update({ method })} help={t('methodHelp')}

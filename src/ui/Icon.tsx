@@ -14,6 +14,7 @@ const PATHS = {
   play: 'M8 5.500v13l10.500-6.500z',
   pause: 'M8.500 5.500v13M15.500 5.500v13',
   stop: 'M6 6l12 12M18 6L6 18',
+  expand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   next: 'M6 6v12l9-6zM18 6v12',
   undo: 'M8 5L4 9l4 4M4 9h9.500a5.500 5.500 0 0 1 0 11H9',
 } as const;

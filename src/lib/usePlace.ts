@@ -9,6 +9,7 @@ export interface Place {
   longitude: number;
   accuracy: number | null;
   address: string | null;
+  city?: string | null;
   country: string | null;
   timeZone?: string;
   source: 'gps' | 'cached' | 'city';
@@ -22,7 +23,7 @@ async function describe(latitude: number, longitude: number) {
     if (!a) return null;
     const street = [a.streetNumber, a.street].filter(Boolean).join(' ');
     const town = [a.postalCode, a.city ?? a.subregion ?? a.region].filter(Boolean).join(' ');
-    return { address: [street, town, a.country].filter(Boolean).join(', ') || null, country: a.isoCountryCode };
+    return { address: [street, town, a.country].filter(Boolean).join(', ') || null, city: a.city, country: a.isoCountryCode };
   } catch {
     return null; // hors ligne, ou web : les coordonnées suffisent
   }
@@ -41,7 +42,7 @@ export function usePlace(cityName: string | null) {
     const city = CITIES.find((c) => c.name === cityName);
     if (city) {
       setLoading(false);
-      setPlace({ ...city, address: city.name, accuracy: null, source: 'city' });
+      setPlace({ ...city, address: city.name, city: city.name, accuracy: null, source: 'city' });
       return;
     }
     setLoading(true);

@@ -8,7 +8,10 @@ import type { MethodId } from './prayer';
 import { setRepeat } from './recitation';
 import type { ReciterId } from './reciters';
 
+export type SceneId = 'algiers' | 'madinah';
 export interface Settings {
+  /** Ville dessinée en décor. */
+  scene: SceneId;
   lang: UiLang;
   quranLang: QuranLang;
   showTranslation: boolean;
@@ -29,7 +32,7 @@ function defaults(): Settings {
     lang: code in STRINGS ? (code as UiLang) : 'en',
     quranLang: (QURAN_LANGS as readonly string[]).includes(code) ? (code as QuranLang) : code === 'ar' ? 'fr' : 'en',
     showTranslation: code !== 'ar',
-    method: 'auto', hanafi: false, reciter: 'sudais', alerts: {}, repeat: 1, city: null, lastRead: null,
+    scene: 'algiers', method: 'auto', hanafi: false, reciter: 'sudais', alerts: {}, repeat: 1, city: null, lastRead: null,
   };
 }
 

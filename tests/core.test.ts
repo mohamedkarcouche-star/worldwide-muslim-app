@@ -1,3 +1,4 @@
+import { placeName } from '../src/lib/placeName.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -181,4 +182,12 @@ test('ciel : soleil à gauche au lever, au zénith à dhuhr, à droite au couche
     const s = sceneAt(new Date(midnight.getTime() + m * 60_000), roughTimes(midnight));
     assert.ok(s.progress >= 0 && s.progress <= 1 && Object.values(s.colors).every((c) => /^#[0-9a-f]{6}$/.test(c)), String(m));
   }
+});
+
+test('ville affichée au partage : jamais l\'adresse, rien si aucune ville proche', () => {
+  assert.equal(placeName({ latitude: 48.84187, longitude: 2.35557 }), 'Paris');
+  assert.equal(placeName({ latitude: 47.0, longitude: 3.0 }), '');
+  assert.equal(placeName({ latitude: 47.0, longitude: 3.0, city: 'Nevers' }), 'Nevers');
+  assert.equal(placeName(null), '');
+  assert.ok(Math.abs(distanceToKaabaKm(48.8566, 2.3522) - 4495) < 40);
 });

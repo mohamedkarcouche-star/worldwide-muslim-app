@@ -106,9 +106,9 @@ export function getSchedule(input: PrayerInput, now: Date) {
 
 export const qiblaBearing = (latitude: number, longitude: number) => Qibla(new Coordinates(latitude, longitude));
 
-export function distanceToKaabaKm(lat: number, lon: number): number {
+export const distanceToKaabaKm = (lat: number, lon: number) => distanceKm(lat, lon, 21.4225241, 39.8261818);
+export function distanceKm(lat: number, lon: number, la: number, lo: number): number {
   const r = Math.PI / 180;
-  const [la, lo] = [21.4225241, 39.8261818];
   const h = Math.sin(((la - lat) * r) / 2) ** 2 + Math.cos(lat * r) * Math.cos(la * r) * Math.sin(((lo - lon) * r) / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }

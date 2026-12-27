@@ -1,21 +1,20 @@
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getSchedule, methodForCountry, METHODS, PRAYERS, type PrayerName } from '../../lib/prayer';
+import { METHODS, PRAYERS, type PrayerName } from '../../lib/prayer';
 import { useSettings } from '../../lib/settings';
 import { usePrayerAlerts } from '../../lib/usePrayerAlerts';
-import { usePlace } from '../../lib/usePlace';
+import { useSchedule } from '../../lib/useSchedule';
 import { Icon } from '../../ui/Icon';
 import { Button, Signature } from '../../ui/kit';
 import { Qibla } from '../../ui/Qibla';
-import { Algiers, H, W } from '../../ui/Algiers';
+import { CityScene } from '../../ui/CityScene';
+import { H, W } from '../../ui/sceneKit';
 import { Arcade, HangingLantern } from '../../ui/ornaments';
 import { PrayerRow } from '../../ui/PrayerRow';
 import { DISPLAY, NIGHT, useColors } from '../../ui/theme';
-
-const pad = (n: number) => String(n).padStart(2, '0');
 
 export default function PrayerScreen() {
   const c = useColors();
@@ -24,23 +23,12 @@ export default function PrayerScreen() {
   const scene = Math.min(width, 560);
   const k = scene / W;
   const focused = useIsFocused();
-  const { settings, t, rtl } = useSettings();
-  const { place, error, loading, refresh } = usePlace(settings.city);
+  // Web : deux décors dans la même page se partageraient leurs dégradés ; celui de l'accueil s'efface quand un autre s'affiche.
+  const elsewhere = ['/share', '/screen'].includes(usePathname()) && Platform.OS === 'web';
+  const { t, rtl } = useSettings();
+  const { place, error, loading, refresh, now, method, input, schedule, time, countdown } = useSchedule();
   const [open, setOpen] = useState<PrayerName | null>(null);
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  const method = settings.method === 'auto'
-    ? methodForCountry(place?.country, place?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone) : settings.method;
-  const input = place && { latitude: place.latitude, longitude: place.longitude, timeZone: place.timeZone, hanafi: settings.hanafi, method };
-  const schedule = input && getSchedule(input, now);
   usePrayerAlerts(input, now);
-  const time = (d: Date) => d.toLocaleTimeString(settings.lang, { hour: '2-digit', minute: '2-digit', hourCycle: settings.lang === 'ar' ? 'h23' : undefined, timeZone: place?.timeZone });
-  const left = schedule ? Math.max(0, Math.floor((schedule.next.time.getTime() - now.getTime()) / 1000)) : 0;
-  const countdown = `${Math.floor(left / 3600)}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`;
   const row = { flexDirection: rtl ? 'row-reverse' : 'row' } as const;
   const align = { textAlign: rtl ? 'right' : 'left' } as const;
 
@@ -72,7 +60,7 @@ export default function PrayerScreen() {
           </Text>
         )}
         <View style={{ width: scene, height: scene * (H / W), alignSelf: 'center' }}>
-          <Algiers minute={Math.floor(now.getTime() / 60_000)} times={schedule ? schedule.today : null} active={focused} scale={k} />
+          {!elsewhere && <CityScene minute={Math.floor(now.getTime() / 60_000)} times={schedule ? schedule.today : null} active={focused} scale={k} />}
           <HangingLantern chain={74 * k} side="left" active={focused} />
           <HangingLantern chain={104 * k} side="right" active={focused} />
           <View style={[s.next, { height: 116 * k }]}>
@@ -107,11 +95,13 @@ export default function PrayerScreen() {
               })}
               {!open && <Text style={[s.hint, { color: c.soft }]}>{t('tapPrayer')}</Text>}
             </View>
+            <Button label={t('shareSky')} onPress={() => router.push('/share')} />
             <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={s.method}>
               <Text style={[s.methodText, align, { color: c.soft }]}>{t('method')} : {METHODS[method].label}</Text>
             </Pressable>
             <Qibla place={place} focused={focused} />
             <Button kind="plain" label={t('mosques')} onPress={openMosques} />
+            <Button kind="plain" label={t('bigScreen')} onPress={() => router.push('/screen')} />
           </>
         )}
         <Signature />
