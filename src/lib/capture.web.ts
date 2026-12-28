@@ -17,7 +17,7 @@ async function svgImage(svg: SVGSVGElement, width: number, height: number) {
 }
 
 /** Redessine à la main la carte affichée : fonds, dessins et textes d'une ligne, avec leurs positions et transformations. */
-export async function makePicture(view: RefObject<HostInstance | null>, width: number, height: number): Promise<Picture> {
+async function paint(view: RefObject<HostInstance | null>, width: number, height: number, type: string): Promise<Blob> {
   const root = view.current as unknown as HTMLElement;
   await document.fonts.ready;
   const canvas = document.createElement('canvas');
@@ -71,13 +71,25 @@ export async function makePicture(view: RefObject<HostInstance | null>, width: n
     ctx.restore();
   };
   await draw(root);
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.88));
+  canvas.width = canvas.height = 0; // rend la mémoire : un calendrier compte treize pages
   if (!blob) throw new Error('image');
-  return new File([blob], 'mon-ciel.png', { type: 'image/png' });
+  return blob;
 }
+export const makePicture = async (view: RefObject<HostInstance | null>, width: number, height: number): Promise<Picture> =>
+  new File([await paint(view, width, height, 'image/png')], 'mon-ciel.png', { type: 'image/png' });
+export const makeJpeg = async (view: RefObject<HostInstance | null>, width: number, height: number) =>
+  new Uint8Array(await (await paint(view, width, height, 'image/jpeg')).arrayBuffer());
 
-export async function sharePicture(picture: Picture, text: string) {
-  const data = { files: [picture], text };
+/** Sur le web, imprimer passe par la feuille de partage (iPhone) ou par le fichier téléchargé. */
+export const canPrint = false;
+export type Pdf = File;
+export const makePdfFile = async (bytes: Uint8Array<ArrayBuffer>, name: string): Promise<Pdf> => new File([bytes], name, { type: 'application/pdf' });
+export const sharePdf = (pdf: Pdf) => sharePicture(pdf);
+export const printPdf = sharePdf;
+
+export async function sharePicture(picture: File, text?: string) {
+  const data = { files: [picture], ...(text ? { text } : {}) };
   if (navigator.canShare?.(data)) {
     // Fermer la feuille de partage n'est pas une erreur.
     return navigator.share(data).catch((e) => { if (e?.name !== 'AbortError') throw e; });

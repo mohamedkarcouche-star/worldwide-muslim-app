@@ -30,6 +30,8 @@ export default function PrayerScreen() {
   const row = { flexDirection: rtl ? 'row-reverse' : 'row' } as const;
   const align = { textAlign: rtl ? 'right' : 'left' } as const;
 
+  const calendar = <Button kind="plain" label={t('calendar')} onPress={() => router.push('/calendar')} />;
+
   const openMosques = () => {
     if (!place) return;
     const at = `${place.latitude},${place.longitude}`;
@@ -94,6 +96,7 @@ export default function PrayerScreen() {
               {!open && <Text style={[s.hint, { color: c.soft }]}>{t('tapPrayer')}</Text>}
             </View>
             <Button label={t('shareSky')} onPress={() => router.push('/share')} />
+            {calendar}
             <Button kind="plain" label={t('changeScenery')} onPress={() => router.push('/scenery')} />
             <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={s.method}>
               <Text style={[s.methodText, align, { color: c.soft }]}>{t('method')} : {METHODS[method].label}</Text>
@@ -103,6 +106,7 @@ export default function PrayerScreen() {
             <Button kind="plain" label={t('bigScreen')} onPress={() => router.push('/screen')} />
           </>
         )}
+        {!schedule && calendar}
         <Signature />
       </View>
     </ScrollView>

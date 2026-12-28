@@ -1,3 +1,6 @@
+import { FEAST_NAMES, HIJRI_MONTHS } from '../src/lib/calendarNames.ts';
+import { dateOf, dayOf, FEASTS, feastsBetween, FIRST_YEAR, hijriMonth, hijriOf, isWhiteDay, LAST_YEAR, monthsOf, yearsFrom } from '../src/lib/hijri.ts';
+import { pdfOf } from '../src/lib/pdf.ts';
 import { knownScene, SCENES, sceneOfDay } from '../src/lib/scenes.ts';
 import { placeName } from '../src/lib/placeName.ts';
 import assert from 'node:assert/strict';
@@ -199,4 +202,37 @@ test('décors : une ville par jour, toutes distinctes, réglage inconnu ramené 
   assert.equal(new Set(SCENES.map((_, i) => sceneOfDay(noon + i * 1440))).size, 33);
   assert.equal(sceneOfDay(noon), sceneOfDay(noon + 600));
   assert.deepEqual(['paris', 'custom', 'daily', 'atlantis', undefined].map(knownScene), ['paris', 'custom', 'daily', 'algiers', 'algiers']);
+});
+
+test('calendrier hégirien : table intégrée identique à Oumm al-Qura, fêtes 2027 connues', () => {
+  const format = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura-nu-latn', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' });
+  const end = hijriMonth(LAST_YEAR, 12);
+  for (let d = hijriMonth(FIRST_YEAR, 1).start; d < end.start + end.length; d++) {
+    const p = Object.fromEntries(format.formatToParts(dateOf(d)).map((x) => [x.type, parseInt(x.value)]));
+    assert.deepEqual(hijriOf(d), { year: p.year, month: p.month, day: p.day });
+  }
+  assert.equal(hijriOf(end.start + end.length), null);
+  const found = Object.fromEntries(feastsBetween(dayOf(2027, 1, 1), dayOf(2028, 1, 1)).map((f) => [f.id, dateOf(f.day).toISOString().slice(5, 10)]));
+  assert.deepEqual([found.ramadan, found.fitr, found.arafah, found.adha, found.newYear], ['02-08', '03-09', '05-15', '05-16', '06-06']);
+  assert.deepEqual([isWhiteDay({ year: 1448, month: 12, day: 13 }), isWhiteDay({ year: 1448, month: 12, day: 14 }), isWhiteDay({ year: 1448, month: 9, day: 14 })], [false, true, false]);
+});
+
+test('calendrier : années proposées toujours complètes, noms dans les six langues', () => {
+  assert.deepEqual(yearsFrom(dayOf(2026, 12, 28)).map((y) => y.year), [2027, 1449, 2028, 1450]);
+  for (let d = dayOf(2026, 1, 1); d < dayOf(2045, 1, 1); d += 13) {
+    const years = yearsFrom(d);
+    assert.ok(years.length >= 2);
+    for (const y of years) for (const m of monthsOf(y)) assert.ok(hijriOf(m.start) && hijriOf(m.start + m.length - 1), `${y.kind} ${y.year}`);
+  }
+  for (const lang of Object.keys(STRINGS) as (keyof typeof STRINGS)[]) {
+    assert.equal(new Set(HIJRI_MONTHS[lang]).size, 12);
+    assert.deepEqual(Object.keys(FEAST_NAMES[lang]), Object.keys(FEASTS));
+  }
+});
+
+test('PDF : table des positions exacte', () => {
+  const pdf = Buffer.from(pdfOf([1, 2].map((n) => ({ jpeg: new Uint8Array([255, 216, n]), width: 10, height: 7 })))).toString('latin1');
+  const table = Number(/startxref\n(\d+)/.exec(pdf)![1]);
+  assert.ok(pdf.slice(table).startsWith('xref\n0 9\n'));
+  [...pdf.slice(table).matchAll(/(\d{10}) 00000 n/g)].forEach((m, i) => assert.ok(pdf.slice(Number(m[1])).startsWith(`${i + 1} 0 obj`)));
 });
