@@ -1,3 +1,4 @@
+import { parseClock, tuningFrom } from '../src/lib/tuning.ts';
 import { FEAST_NAMES, HIJRI_MONTHS } from '../src/lib/calendarNames.ts';
 import { dateOf, dayOf, FEASTS, feastsBetween, FIRST_YEAR, hijriMonth, hijriOf, isWhiteDay, LAST_YEAR, monthsOf, yearsFrom } from '../src/lib/hijri.ts';
 import { pdfOf } from '../src/lib/pdf.ts';
@@ -10,7 +11,7 @@ import { ALERT_PRAYERS, migrateAlerts, upcomingAlerts, type AlertSounds } from '
 import { CITIES } from '../src/lib/cities.ts';
 import { STRINGS } from '../src/lib/i18n.ts';
 import { BOOK_NAMES } from '../src/lib/hadithNames.ts';
-import { angleDelta, distanceToKaabaKm, getSchedule, METHODS, methodForCountry, PRAYERS, qiblaBearing, type MethodId } from '../src/lib/prayer.ts';
+import { angleDelta, distanceToKaabaKm, getSchedule, METHODS, minutesFor, methodForCountry, PRAYERS, qiblaBearing, type MethodId } from '../src/lib/prayer.ts';
 import { afterTrack, firstTrack, trackUrl } from '../src/lib/reciters.ts';
 import { roughTimes, sceneAt } from '../src/lib/sky.ts';
 import { current, START, tap, undo, type Tasbeeh } from '../src/lib/tasbeeh.ts';
@@ -60,10 +61,10 @@ test('le jour civil est celui du fuseau de la ville', () => {
 });
 
 test('méthode par pays', () => {
-  assert.equal(methodForCountry('FR'), 'france12');
+  assert.equal(methodForCountry('FR'), 'france15');
   assert.equal(methodForCountry('BR'), 'mwl');
   assert.equal(methodForCountry(null), 'mwl');
-  assert.equal(methodForCountry(null, 'Europe/Paris'), 'france12');
+  assert.equal(methodForCountry(null, 'Europe/Paris'), 'france15');
   assert.equal(methodForCountry('BE', 'Europe/Paris'), 'mwl');
 });
 
@@ -235,4 +236,34 @@ test('PDF : table des positions exacte', () => {
   const table = Number(/startxref\n(\d+)/.exec(pdf)![1]);
   assert.ok(pdf.slice(table).startsWith('xref\n0 9\n'));
   [...pdf.slice(table).matchAll(/(\d{10}) 00000 n/g)].forEach((m, i) => assert.ok(pdf.slice(Number(m[1])).startsWith(`${i + 1} 0 obj`)));
+});
+
+const mawaqit = JSON.parse(readFileSync(new URL('./mawaqit.json', import.meta.url), 'utf8')) as { city: string; latitude: number; longitude: number; timeZone: string; method: MethodId; days: Record<string, string[]> }[];
+const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+test('France : mêmes minutes que le calcul publié par MAWAQIT', () => {
+  for (const { days, ...place } of mawaqit) for (const [day, times] of Object.entries(days)) {
+    const found = minutesFor({ ...place, hanafi: false }, new Date(`${day}T12:00:00Z`));
+    assert.deepEqual(PRAYERS.map((p) => clock(found[p])), times, `${place.city} ${place.method} ${day}`);
+  }
+});
+
+test('caler sur une mosquée : degrés, minutes et école retrouvés, et valables les autres jours', () => {
+  const base = { latitude: 48.8566, longitude: 2.3522, timeZone: 'Europe/Paris', method: 'france15' as const, hanafi: false };
+  const day = new Date('2026-12-30T12:00:00Z');
+  for (const real of [
+    { fajr: 12, isha: 12, hanafi: false, adjust: { maghrib: 5 } }, { fajr: 18, isha: 17, hanafi: false, adjust: { dhuhr: 4, sunrise: -2 } },
+    { fajr: 15, isha: 13, hanafi: true, adjust: { asr: 3 } }, { fajr: 15, isha: 15, hanafi: false, adjust: {} },
+  ]) {
+    const found = tuningFrom(base, day, minutesFor({ ...base, tuning: real }, day));
+    assert.ok('tuning' in found);
+    assert.deepEqual([found.tuning.fajr, found.tuning.isha, found.tuning.hanafi], [real.fajr, real.isha, real.hanafi]);
+    for (const other of ['2027-03-21', '2027-06-21', '2027-09-10']) {
+      const d = new Date(`${other}T12:00:00Z`);
+      assert.deepEqual(minutesFor({ ...base, tuning: found.tuning }, d), minutesFor({ ...base, tuning: real }, d));
+    }
+  }
+  const good = minutesFor(base, day);
+  assert.deepEqual(tuningFrom(base, day, { ...good, dhuhr: good.dhuhr + 60 }), { wrong: ['dhuhr'] });
+  assert.deepEqual(['6:42', '06h42', '0642', '6 42', '24:00', '12:60', 'midi', ''].map(parseClock), [402, 402, 402, 402, null, null, null, null]);
 });

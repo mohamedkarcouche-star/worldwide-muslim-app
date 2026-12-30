@@ -6,6 +6,7 @@ import { CITIES } from '../lib/cities';
 import { UI_LANGS, type UiLang } from '../lib/i18n';
 import { LANG_NAMES, QURAN_LANGS } from '../lib/languages';
 import { METHODS, type MethodId } from '../lib/prayer';
+import { methodName } from './mosque';
 import { changeReciter } from '../lib/recitation';
 import { RECITERS, type ReciterId } from '../lib/reciters';
 import { useSettings } from '../lib/settings';
@@ -59,9 +60,16 @@ export default function SettingsScreen() {
         </Pressable>
         <Picker title={t('location')} value={settings.city ?? 'gps'} onChange={(v) => update({ city: v === 'gps' ? null : v })}
           options={[['gps', t('myPosition')], ...CITIES.map((x): [string, string] => [x.name, x.name])]} />
-        <Picker<MethodId | 'auto'> title={t('method')} value={settings.method} onChange={(method) => update({ method })} help={t('methodHelp')}
+        <Pressable accessibilityRole="button" onPress={() => router.push('/mosque')} style={[s.card, s.row, { backgroundColor: c.card, flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.label, { color: c.soft, textAlign: rtl ? 'right' : 'left' }]}>{t('matchMosque')}</Text>
+            <Text style={[s.value, { color: c.ink, textAlign: rtl ? 'right' : 'left' }]}>{settings.mosque ? methodName(settings.mosque, 'mwl', t) : t('matchNone')}</Text>
+          </View>
+          <Icon name="chevron" color={c.soft} size={20} flip={rtl} />
+        </Pressable>
+        <Picker<MethodId | 'auto'> title={t('method')} value={settings.method} onChange={(method) => update({ method, mosque: null })} help={t('methodHelp')}
           options={[['auto', t('auto')], ...(Object.keys(METHODS) as MethodId[]).map((k): [MethodId, string] => [k, METHODS[k].label])]} />
-        <Picker title={t('asrRule')} value={settings.hanafi ? 'h' : 's'} onChange={(v) => update({ hanafi: v === 'h' })}
+        <Picker title={t('asrRule')} value={settings.hanafi ? 'h' : 's'} onChange={(v) => update({ hanafi: v === 'h', mosque: null })}
           options={[['s', t('standard')], ['h', t('hanafi')]]} />
         <Picker title={t('appLanguage')} value={settings.lang} onChange={(lang) => update({ lang })}
           options={Object.entries(UI_LANGS) as [UiLang, string][]} />

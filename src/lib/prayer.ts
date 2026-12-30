@@ -10,6 +10,7 @@ const angles = (fajr: number, isha: number) => () => {
   const p = CalculationMethod.Other();
   p.fajrAngle = fajr;
   p.ishaAngle = isha;
+  p.adjustments.dhuhr = 1; // le disque entier du soleil a passé le méridien
   return p;
 };
 
@@ -36,7 +37,8 @@ export const METHODS = {
 export type MethodId = keyof typeof METHODS;
 
 const BY_COUNTRY: Record<string, MethodId> = {
-  FR: 'france12', MA: 'morocco', DZ: 'algeria', TN: 'tunisia', EG: 'egypt', LY: 'egypt', SD: 'egypt',
+  // France : 15°, le réglage par défaut publié par MAWAQIT (bibliothèque mawaqit-py), que les mosquées peuvent changer.
+  FR: 'france15', MA: 'morocco', DZ: 'algeria', TN: 'tunisia', EG: 'egypt', LY: 'egypt', SD: 'egypt',
   SA: 'makkah', YE: 'makkah', AE: 'dubai', QA: 'qatar', KW: 'kuwait', TR: 'turkey', PK: 'karachi',
   IN: 'karachi', BD: 'karachi', AF: 'karachi', SG: 'singapore', MY: 'singapore', ID: 'singapore',
   BN: 'singapore', IR: 'tehran', US: 'isna', CA: 'isna', GB: 'moonsighting',
@@ -71,24 +73,38 @@ function isRamadan(date: Date): boolean {
   }
 }
 
+/** Réglages propres à une mosquée : degrés, école de l'Asr et minutes ajoutées à chaque prière. */
+export interface Tuning { fajr: number; isha: number; hanafi: boolean; adjust: Partial<Record<PrayerName, number>> }
+
 export interface PrayerInput {
   latitude: number;
   longitude: number;
   timeZone?: string;
   method: MethodId;
   hanafi: boolean;
+  /** Remplace la méthode et l'école. */
+  tuning?: Tuning | null;
 }
 
 function timesFor(input: PrayerInput, date: Date): Record<PrayerName, Date> {
   const coords = new Coordinates(input.latitude, input.longitude);
-  const params = METHODS[input.method].make();
-  params.madhab = input.hanafi ? Madhab.Hanafi : Madhab.Shafi;
-  params.highLatitudeRule = HighLatitudeRule.recommended(coords);
+  const { tuning } = input;
+  const params = tuning ? angles(tuning.fajr, tuning.isha)() : METHODS[input.method].make();
+  params.madhab = (tuning ?? input).hanafi ? Madhab.Hanafi : Madhab.Shafi;
+  params.highLatitudeRule = HighLatitudeRule.TwilightAngle; // comme MAWAQIT : la nuit est bornée selon l'angle
   params.polarCircleResolution = PolarCircleResolution.AqrabBalad;
   // Umm al-Qura : l'isha est à maghrib + 120 min pendant le ramadan au lieu de + 90.
-  if (input.method === 'makkah' && isRamadan(date)) params.adjustments.isha = 30;
+  if (!tuning && input.method === 'makkah' && isRamadan(date)) params.adjustments.isha = 30;
+  if (tuning) for (const p of PRAYERS) params.adjustments[p] += tuning.adjust[p] ?? 0;
   const t = new PrayerTimes(coords, date, params);
   return { fajr: t.fajr, sunrise: t.sunrise, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: t.isha };
+}
+
+/** Horaires du jour en minutes depuis minuit, à l'heure du lieu. */
+export function minutesFor(input: PrayerInput, now: Date): Record<PrayerName, number> {
+  const times = timesFor(input, civilDate(now, input.timeZone));
+  const format = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: input.timeZone });
+  return Object.fromEntries(PRAYERS.map((p) => { const [h, m] = format.format(times[p]).split(':').map(Number); return [p, h * 60 + m]; })) as Record<PrayerName, number>;
 }
 
 export function getSchedule(input: PrayerInput, now: Date) {

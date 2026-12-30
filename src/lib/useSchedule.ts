@@ -15,7 +15,7 @@ export function useSchedule() {
   }, []);
   const method = settings.method === 'auto'
     ? methodForCountry(place?.country, place?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone) : settings.method;
-  const input = place && { latitude: place.latitude, longitude: place.longitude, timeZone: place.timeZone, hanafi: settings.hanafi, method };
+  const input = place && { latitude: place.latitude, longitude: place.longitude, timeZone: place.timeZone, hanafi: settings.hanafi, method, tuning: settings.mosque };
   const schedule = input && getSchedule(input, now);
   const time = (d: Date) => d.toLocaleTimeString(settings.lang, { hour: '2-digit', minute: '2-digit', hourCycle: settings.lang === 'ar' ? 'h23' : undefined, timeZone: place?.timeZone });
   const date = (d: Date) => d.toLocaleDateString(settings.lang === 'ar' ? 'ar-u-ca-gregory' : settings.lang, { weekday: 'long', day: 'numeric', month: 'long', timeZone: place?.timeZone });

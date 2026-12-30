@@ -3,10 +3,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { METHODS, PRAYERS, type PrayerName } from '../../lib/prayer';
+import { PRAYERS, type PrayerName } from '../../lib/prayer';
 import { useSettings } from '../../lib/settings';
 import { usePrayerAlerts } from '../../lib/usePrayerAlerts';
 import { useSchedule } from '../../lib/useSchedule';
+import { methodName } from '../mosque';
 import { Icon } from '../../ui/Icon';
 import { Button, Signature } from '../../ui/kit';
 import { Qibla } from '../../ui/Qibla';
@@ -23,7 +24,7 @@ export default function PrayerScreen() {
   const scene = Math.min(width, 560);
   const k = scene / W;
   const focused = useIsFocused();
-  const { t, rtl } = useSettings();
+  const { settings, t, rtl } = useSettings();
   const { place, error, loading, refresh, now, method, input, schedule, time, countdown } = useSchedule();
   const [open, setOpen] = useState<PrayerName | null>(null);
   usePrayerAlerts(input, now);
@@ -99,7 +100,7 @@ export default function PrayerScreen() {
             {calendar}
             <Button kind="plain" label={t('changeScenery')} onPress={() => router.push('/scenery')} />
             <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={s.method}>
-              <Text style={[s.methodText, align, { color: c.soft }]}>{t('method')} : {METHODS[method].label}</Text>
+              <Text style={[s.methodText, align, { color: c.soft }]}>{t('method')} : {methodName(settings.mosque, method, t)}</Text>
             </Pressable>
             <Qibla place={place} focused={focused} />
             <Button kind="plain" label={t('mosques')} onPress={openMosques} />

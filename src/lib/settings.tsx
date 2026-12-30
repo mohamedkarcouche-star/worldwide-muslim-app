@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { migrateAlerts, type AlertSounds } from './alerts';
 import { STRINGS, translateKey, type StringKey, type UiLang } from './i18n';
 import { QURAN_LANGS, type QuranLang } from './languages';
-import type { MethodId } from './prayer';
+import type { MethodId, Tuning } from './prayer';
 import { setRepeat } from './recitation';
 import type { ReciterId } from './reciters';
 import { knownScene, type SceneId } from './scenes';
@@ -17,6 +17,8 @@ export interface Settings {
   showTranslation: boolean;
   method: MethodId | 'auto';
   hanafi: boolean;
+  /** Réglages calés sur les horaires d'une mosquée ; null = méthode choisie. */
+  mosque: Tuning | null;
   reciter: ReciterId;
   alerts: AlertSounds;
   /** Nombre d'écoutes de chaque verset, de 1 à 5. */
@@ -32,7 +34,7 @@ function defaults(): Settings {
     lang: code in STRINGS ? (code as UiLang) : 'en',
     quranLang: (QURAN_LANGS as readonly string[]).includes(code) ? (code as QuranLang) : code === 'ar' ? 'fr' : 'en',
     showTranslation: code !== 'ar',
-    scene: 'algiers', method: 'auto', hanafi: false, reciter: 'sudais', alerts: {}, repeat: 1, city: null, lastRead: null,
+    scene: 'algiers', method: 'auto', hanafi: false, mosque: null, reciter: 'sudais', alerts: {}, repeat: 1, city: null, lastRead: null,
   };
 }
 
