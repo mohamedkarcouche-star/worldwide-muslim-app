@@ -1,3 +1,10 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { publishUrl, readAnnouncement } from '../src/lib/announcement.ts';
 import { parseClock, tuningFrom } from '../src/lib/tuning.ts';
 import { FEAST_NAMES, HIJRI_MONTHS } from '../src/lib/calendarNames.ts';
 import { dateOf, dayOf, FEASTS, feastsBetween, FIRST_YEAR, hijriMonth, hijriOf, isWhiteDay, LAST_YEAR, monthsOf, yearsFrom } from '../src/lib/hijri.ts';
@@ -266,4 +273,48 @@ test('caler sur une mosquée : degrés, minutes et école retrouvés, et valable
   const good = minutesFor(base, day);
   assert.deepEqual(tuningFrom(base, day, { ...good, dhuhr: good.dhuhr + 60 }), { wrong: ['dhuhr'] });
   assert.deepEqual(['6:42', '06h42', '0642', '6 42', '24:00', '12:60', 'midi', ''].map(parseClock), [402, 402, 402, 402, null, null, null, null]);
+});
+
+test('message de l\'administrateur : tout contenu douteux est refusé', () => {
+  const good = { id: 4, text: { fr: 'Aïd moubarak' }, until: '2027-03-12', link: 'https://exemple.fr/aid?x=1' };
+  assert.deepEqual(readAnnouncement(good, '2027-03-12'), good);
+  for (const bad of [null, {}, [], 'x', { ...good, id: '4' }, { ...good, until: '2027-03-11' }, { ...good, until: 'zzzz' }, { ...good, text: 'x' }, { ...good, text: { fr: 'a'.repeat(301) } }, { ...good, text: { fr: {} } }]) {
+    assert.equal(readAnnouncement(bad, '2027-03-12'), null);
+  }
+  for (const link of ['javascript:alert(1)', 'http://exemple.fr', 'https://a b.fr', 'https://user@exemple.fr', 'intent://x', 5]) assert.equal(readAnnouncement({ ...good, link }, '2027-03-12')!.link, undefined, String(link));
+});
+
+test('publication administrateur : le script du dépôt publie, refuse et retire', async () => {
+  const yaml = readFileSync(new URL('../.github/workflows/admin.yml', import.meta.url), 'utf8');
+  const script = /<<'SCRIPT'\n([\s\S]*?)\n\s*SCRIPT/.exec(yaml)![1].replace(/^ {10}/gm, '');
+  const dir = mkdtempSync(join(tmpdir(), 'admin-'));
+  let stored = '{}';
+  const said: string[] = [];
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const part of req) body += part;
+    if (req.method === 'PUT') { const b = JSON.parse(body); assert.equal(b.branch, 'admin'); stored = Buffer.from(b.content, 'base64').toString(); }
+    if (req.method === 'POST') said.push(JSON.parse(body).body);
+    res.end(JSON.stringify(req.method === 'GET' ? { sha: 'x', content: Buffer.from(stored).toString('base64') } : {}));
+  }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const run = async (action: string, number: number, body: string) => {
+    writeFileSync(join(dir, 'event.json'), JSON.stringify({ action, issue: { number, body }, repository: { full_name: 'a/b' } }));
+    const child = spawn(process.execPath, ['--input-type=module', '-e', script], { env: { GITHUB_EVENT_PATH: join(dir, 'event.json'), GITHUB_API_URL: `http://127.0.0.1:${(server.address() as { port: number }).port}`, GITHUB_TOKEN: 'x' }, stdio: 'ignore' });
+    return (await once(child, 'exit'))[0];
+  };
+  const bodyOf = (content: Parameters<typeof publishUrl>[0]) => new URL(publishUrl(content)).searchParams.get('body')!;
+  const message = { text: { fr: 'Prière `$(rm)` "Aïd" ${x}', ar: 'عيد مبارك' }, until: '2099-01-01', link: 'https://exemple.fr' };
+  assert.equal(await run('opened', 7, bodyOf(message)), 0);
+  assert.deepEqual(readAnnouncement(JSON.parse(stored), '2026-12-30'), { id: 7, ...message });
+  assert.equal(await run('opened', 8, bodyOf({ ...message, link: 'javascript:alert(1)' })), 1);
+  assert.equal(await run('opened', 8, 'bonjour'), 1);
+  assert.equal(await run('closed', 3, ''), 0);
+  assert.equal(JSON.parse(stored).id, 7);
+  assert.equal(await run('closed', 7, ''), 0);
+  assert.deepEqual(JSON.parse(stored), {});
+  await run('opened', 9, bodyOf(message));
+  assert.equal(await run('opened', 10, bodyOf({ clear: true })), 0);
+  assert.deepEqual([JSON.parse(stored), said.length], [{}, 6]);
+  server.close();
 });

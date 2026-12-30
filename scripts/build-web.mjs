@@ -18,6 +18,19 @@ writeFileSync(join(dist, 'manifest.webmanifest'), JSON.stringify({
   icons: [{ src: `${base}/${icon}`, sizes: '1024x1024', type: 'image/png', purpose: 'any' }],
 }));
 
+const boot = `
+// Refuse d'être affichée dans la page d'un autre site (faux boutons par-dessus l'app).
+if(self!==top)document.documentElement.style.display='none';
+if('serviceWorker'in navigator)addEventListener('load',function(){
+  navigator.serviceWorker.register('${base}/sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(r){r.active.postMessage('warm')}).catch(function(){});
+});
+`;
+// Le navigateur n'exécute que les fichiers de l'app et ne parle qu'aux adresses listées ici.
+const policy = [
+  "default-src 'none'", `script-src 'self' 'sha256-${createHash('sha256').update(boot).digest('base64')}'`, "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:", "font-src 'self' data:", "media-src 'self' data: blob: https://everyayah.com",
+  "connect-src 'self' data: blob: https://raw.githubusercontent.com", "worker-src 'self'", "manifest-src 'self'", "base-uri 'none'", "form-action 'none'",
+].join('; ');
 const head = `
 <link rel="manifest" href="${base}/manifest.webmanifest">
 <link rel="apple-touch-icon" href="${base}/${icon}">
@@ -25,16 +38,13 @@ const head = `
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Muslim App">
 <style>body{background:#F1EEF8}@media(prefers-color-scheme:dark){body{background:#120D26}}</style>
-<script>
-if('serviceWorker'in navigator)addEventListener('load',function(){
-  navigator.serviceWorker.register('${base}/sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(r){r.active.postMessage('warm')}).catch(function(){});
-});
-</script>
+<script>${boot}</script>
 `;
 const indexPath = join(dist, 'index.html');
 let html = readFileSync(indexPath, 'utf8');
 if (!/<meta name="viewport"[^>]*>/.test(html) || !html.includes('</head>')) throw new Error('index.html inattendu');
-html = html.replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">').replace('</head>', `${head}</head>`);
+html = html.replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">').replace(/<meta charset="utf-8" ?\/>/, `$&\n<meta http-equiv="Content-Security-Policy" content="${policy}">\n<meta name="referrer" content="no-referrer">`).replace('</head>', () => `${head}</head>`);
+if (!html.includes('Content-Security-Policy')) throw new Error('protection absente');
 writeFileSync(indexPath, html);
 copyFileSync(indexPath, join(dist, '404.html')); // GitHub Pages : liens directs vers un écran
 writeFileSync(join(dist, '.nojekyll'), ''); // sinon le dossier _expo est ignoré

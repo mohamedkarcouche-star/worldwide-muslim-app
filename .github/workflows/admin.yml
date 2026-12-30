@@ -1,0 +1,62 @@
+# Espace administrateur : un ticket « [Admin] » ouvert par le propriétaire publie (ou retire) le message lu par les apps.
+# Les tickets de toute autre personne sont ignorés. Aucune action tierce, aucun secret ajouté, texte jamais exécuté.
+name: Administration
+on:
+  issues:
+    types: [opened, edited, reopened, closed]
+permissions: {}
+concurrency: admin
+jobs:
+  publish:
+    if: >-
+      github.actor_id == github.repository_owner_id &&
+      github.triggering_actor == github.repository_owner &&
+      github.event.issue.user.id == github.event.repository.owner.id &&
+      startsWith(github.event.issue.title, '[Admin]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write # écrit admin.json sur la branche « admin »
+      issues: write # répond « publié » dans le ticket
+    steps:
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module - <<'SCRIPT'
+          import { readFileSync } from 'node:fs';
+          const { action, issue, repository } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+          const api = async (method, path, body) => {
+            const answer = await fetch(`${process.env.GITHUB_API_URL}/repos/${repository.full_name}${path}`, {
+              method, body: body && JSON.stringify(body),
+              headers: { authorization: `Bearer ${process.env.GITHUB_TOKEN}`, accept: 'application/vnd.github+json' },
+            });
+            if (!answer.ok) throw new Error(`${method} ${path} : ${answer.status}`);
+            return answer.json();
+          };
+          const say = (body) => api('POST', `/issues/${issue.number}/comments`, { body });
+          const file = await api('GET', '/contents/admin.json?ref=admin');
+          const online = JSON.parse(Buffer.from(file.content, 'base64').toString());
+
+          const read = () => {
+            const block = /```json\s*([\s\S]*?)```/.exec(issue.body ?? '');
+            const wanted = JSON.parse(block?.[1] ?? 'null');
+            if (wanted?.clear === true) return {};
+            const text = Object.fromEntries(Object.entries(wanted?.text ?? {}).filter(([l, v]) => /^[a-z]{2}$/.test(l) && typeof v === 'string' && v.trim() && v.length <= 300));
+            if (!Object.keys(text).length) throw new Error('message vide ou trop long');
+            if (!/^\d{4}-\d\d-\d\d$/.test(wanted.until)) throw new Error('date de fin invalide');
+            if (wanted.link !== undefined && !/^https:\/\/[^\s<>"]{4,290}$/.test(wanted.link)) throw new Error('le lien doit commencer par https://');
+            return { id: issue.number, text, until: wanted.until, ...(wanted.link ? { link: wanted.link } : {}) };
+          };
+          let next;
+          if (action === 'closed') {
+            if (online.id !== issue.number) process.exit(0); // ancien ticket : rien à retirer
+            next = {};
+          } else {
+            try { next = read(); } catch (error) { await say(`❌ Rien n'a changé : ${error.message}.`); process.exit(1); }
+          }
+          await api('PUT', '/contents/admin.json', {
+            message: `Administration : ticket ${issue.number}`, branch: 'admin', sha: file.sha,
+            content: Buffer.from(`${JSON.stringify(next, null, 1)}\n`).toString('base64'),
+          });
+          await say(next.id ? '✅ Message publié. Il arrive dans les apps en 5 à 10 minutes. Pour le retirer, fermez ce ticket.' : '✅ Message retiré.');
+          SCRIPT

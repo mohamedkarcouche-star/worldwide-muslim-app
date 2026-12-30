@@ -79,6 +79,9 @@ export default function SettingsScreen() {
           onChange={(reciter) => { update({ reciter }); changeReciter(reciter); }}
           options={(Object.keys(RECITERS) as ReciterId[]).map((k) => [k, settings.lang === 'ar' ? RECITERS[k].ar : RECITERS[k].name])} />
         <Text style={[s.credits, { color: c.soft }]}>{t('alertCredits')} Makkah : Seyfula Islam, Madinah : ejaz215, Wikimedia Commons, CC BY 3.0.</Text>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/admin')} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={[s.credits, { color: c.soft, paddingTop: 0 }]}>Administration</Text>
+        </Pressable>
         <Signature />
       </ScrollView>
     </SafeAreaView>

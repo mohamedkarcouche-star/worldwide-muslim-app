@@ -10,6 +10,7 @@ import { useSchedule } from '../../lib/useSchedule';
 import { methodName } from '../mosque';
 import { Icon } from '../../ui/Icon';
 import { Button, Signature } from '../../ui/kit';
+import { NewsCard } from '../../ui/NewsCard';
 import { Qibla } from '../../ui/Qibla';
 import { CityScene } from '../../ui/CityScene';
 import { H, W } from '../../ui/sceneKit';
@@ -78,6 +79,7 @@ export default function PrayerScreen() {
       </View>
 
       <View style={s.body}>
+        <NewsCard />
         {error && (
           <View style={[s.card, { backgroundColor: c.card, gap: 12, padding: 18 }]}>
             <Text style={[s.message, align, { color: c.ink }]}>{t(error === 'denied' ? 'locationDenied' : 'locationFailed')}</Text>
