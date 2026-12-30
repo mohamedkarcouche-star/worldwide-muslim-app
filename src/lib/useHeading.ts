@@ -11,6 +11,10 @@ export interface Compass {
   /** Présent seulement si le navigateur attend un toucher pour autoriser la boussole. */
   request: (() => void) | null;
   denied: boolean;
+  /** Réglage guidé (Android). `progress` : de 0 à 1 pendant le réglage. */
+  calibration?: { start: () => void; progress: number | null; result: 'done' | 'failed' | null };
+  /** Mesures brutes, pour comprendre une erreur : force du champ et inclinaison, mesurées puis attendues. */
+  detail?: string;
 }
 
 /** iPhone : cap déjà stabilisé par le téléphone, par rapport au nord géographique. */

@@ -42,23 +42,25 @@ function useSpin(degrees: number) {
 export function Qibla({ place, focused }: { place: Place; focused: boolean }) {
   const c = useColors();
   const { t, settings } = useSettings();
-  const { heading, missing, request, denied } = useHeading(focused, place.latitude, place.longitude);
+  const { heading, missing, request, denied, calibration, detail } = useHeading(focused, place.latitude, place.longitude);
   const bearing = qiblaBearing(place.latitude, place.longitude);
   const spin = useSpin(heading ? -heading.degrees : 0);
   const locked = useRef(false);
   const delta = heading ? Math.round(angleDelta(bearing, heading.degrees)) : null;
   // Une fois face à la qibla, un léger mouvement ne fait pas clignoter le message.
-  const facing = delta !== null && Math.abs(delta) <= (locked.current ? 6 : 4);
+  const sure = heading !== null && heading.accuracy > 1;
+  const facing = delta !== null && sure && Math.abs(delta) <= (locked.current ? 6 : 4);
   useEffect(() => { locked.current = facing; }, [facing]);
   const tint = facing ? c.accent : c.ink;
   const km = Math.round(distanceToKaabaKm(place.latitude, place.longitude)).toLocaleString(settings.lang);
-  const main = delta === null ? t('fromNorth', { d: Math.round(bearing) })
+  const busy = calibration?.progress ?? null;
+  const main = busy !== null ? t('calibrating', { p: Math.round(busy * 100) }) : delta !== null && !sure && calibration ? t('untrusted') : delta === null ? t('fromNorth', { d: Math.round(bearing) })
     : facing ? t('qiblaFacing') : t(delta > 0 ? 'turnRight' : 'turnLeft', { d: Math.abs(delta) });
 
   return (
     <View style={[s.wrap, { backgroundColor: c.card }]}>
       <Text accessibilityRole="header" style={[s.title, { color: c.ink }]}>{t('qibla')}</Text>
-      <View style={s.dial} accessible accessibilityLabel={main}>
+      <View style={[s.dial, heading && !sure && { opacity: 0.35 }]} accessible accessibilityLabel={main}>
         <Svg {...DIAL} style={StyleSheet.absoluteFill}>
           {/* Repère fixe : l'avant du téléphone */}
           {heading && <Path d="M0 -98 L-7 -112 L7 -112 Z" fill={tint} />}
@@ -84,7 +86,10 @@ export function Qibla({ place, focused }: { place: Place; focused: boolean }) {
       {request && <Button label={t('enableCompass')} onPress={request} />}
       {denied && <Text style={[s.sub, { color: c.danger }]}>{t('compassDenied')}</Text>}
       {missing && !request && <Text style={[s.sub, { color: c.soft }]}>{t('noCompass')}</Text>}
-      {heading && heading.accuracy <= 1 && <Text style={[s.sub, { color: c.danger }]}>{t('calibrate')}</Text>}
+      {heading && !sure && !calibration && <Text style={[s.sub, { color: c.danger }]}>{t('calibrate')}</Text>}
+      {calibration?.result && busy === null && <Text style={[s.sub, { color: calibration.result === 'done' ? c.accent : c.danger }]}>{t(calibration.result === 'done' ? 'calibrateDone' : 'calibrateFailed')}</Text>}
+      {calibration && busy === null && <Button kind={sure ? 'plain' : 'primary'} label={t('calibrateStart')} onPress={calibration.start} />}
+      {detail && <Text style={[s.detail, { color: c.soft }]}>{detail}</Text>}
     </View>
   );
 }
@@ -93,5 +98,6 @@ const s = StyleSheet.create({
   title: { fontSize: 22, lineHeight: 32, fontFamily: DISPLAY },
   dial: { width: 232, height: 232 },
   main: { fontSize: 20, fontWeight: '600', textAlign: 'center' },
+  detail: { fontSize: 12, textAlign: 'center' },
   sub: { fontSize: 15, textAlign: 'center' },
 });

@@ -1,4 +1,4 @@
-import { disturbed, follow, headingOf, magnetism, shortest } from '../src/lib/heading.ts';
+import { coverage, dipOf, follow, headingFrom, headingOf, magnetBias, magnetism, minus, shortest, trusted, type Vec } from '../src/lib/heading.ts';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -336,5 +336,38 @@ test('boussole : cap juste à plat, penché ou redressé, et lissage par le plus
   assert.ok(Math.abs(shortest(a, 10)) < 0.5);
   const paris = magnetism(48.8566, 2.3522);
   assert.ok(paris.declination > 0 && paris.declination < 4 && paris.strength > 46 && paris.strength < 51);
-  assert.ok(disturbed(90, paris.strength) && disturbed(20, paris.strength) && !disturbed(45, paris.strength));
+assert.ok(paris.dip > 62 && paris.dip < 66);
+});
+
+test('réglage : retrouve le bon cap malgré un aimant, et refuse de mauvaises mesures', () => {
+  const rad = Math.PI / 180;
+  const normal = { strength: 47, dip: 61 };
+  // Téléphone tourné de `cap`, puis penché de `tilt` ; on exprime le champ et la verticale dans son repère.
+  const pose = (cap: number, tilt: number, roll = 0): [Vec, Vec] => {
+    const see = (e: number, n: number, u: number): Vec => {
+      const [sc, cc, st, ct, sr, cr] = [Math.sin(cap * rad), Math.cos(cap * rad), Math.sin(tilt * rad), Math.cos(tilt * rad), Math.sin(roll * rad), Math.cos(roll * rad)];
+      const [x, y] = [e * cc - n * sc, e * sc + n * cc];
+      const [y2, z2] = [y * ct + u * st, -y * st + u * ct];
+      return [x * cr - z2 * sr, y2, x * sr + z2 * cr];
+    };
+    return [see(0, 47 * Math.cos(61 * rad), -47 * Math.sin(61 * rad)), see(0, 0, 1)];
+  };
+  for (const cap of [0, 35, 117, 200, 300]) for (const tilt of [0, 30, 60, 85]) {
+    const [m, up] = pose(cap, tilt);
+    assert.ok(Math.abs(shortest(headingFrom(m, up), cap)) < 0.01, `${cap}/${tilt}`);
+    assert.ok(Math.abs(dipOf(m, up) - 61) < 0.01 && trusted(m, up, normal));
+  }
+  const magnet: Vec = [38, -25, 60];
+  const noise = (i: number) => Math.sin(i * 12.9898) * 0.8;
+  const points: Vec[] = [];
+  for (let i = 0; i < 80; i++) { const [m] = pose(i * 37, i * 61, i * 23); points.push([m[0] + magnet[0] + noise(i), m[1] + magnet[1] + noise(i + 99), m[2] + magnet[2] + noise(i + 500)]); }
+  assert.equal(coverage(points, 47), 1);
+  const bias = magnetBias(points, 47)!;
+  const [m, up] = pose(117, 10);
+  const measured: Vec = [m[0] + magnet[0], m[1] + magnet[1], m[2] + magnet[2]];
+  assert.ok(!trusted(measured, up, normal) && Math.abs(shortest(headingFrom(measured, up), 117)) > 20);
+  assert.ok(trusted(minus(measured, bias), up, normal) && Math.abs(shortest(headingFrom(minus(measured, bias), up), 117)) < 2);
+  // Téléphone resté à plat, ou mauvaise taille de sphère : pas de réglage.
+  assert.ok(coverage(Array.from({ length: 60 }, (_, i) => pose(i * 6, 0)[0]), 47) < 0.3);
+  assert.equal(magnetBias(points.map((p) => [p[0] * 2, p[1] * 2, p[2] * 2]), 47), null);
 });
