@@ -2,6 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-6zKA+t47mhWTsMc4cHoC3uRD1Nq3IFIqCE3oGpjNTHk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob: https://everyayah.com; connect-src 'self' data: blob: https://raw.githubusercontent.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Worldwide Muslim App</title>
@@ -31,6 +33,8 @@
 <meta name="apple-mobile-web-app-title" content="Muslim App">
 <style>body{background:#F1EEF8}@media(prefers-color-scheme:dark){body{background:#120D26}}</style>
 <script>
+// Refuse d'être affichée dans la page d'un autre site (faux boutons par-dessus l'app).
+if(self!==top)document.documentElement.style.display='none';
 if('serviceWorker'in navigator)addEventListener('load',function(){
   navigator.serviceWorker.register('/worldwide-muslim-app/sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(r){r.active.postMessage('warm')}).catch(function(){});
 });
@@ -42,6 +46,6 @@ if('serviceWorker'in navigator)addEventListener('load',function(){
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/worldwide-muslim-app/_expo/static/js/web/__expo-metro-runtime-6e3724ee93cf01d4fc4eda69f1d718fc.js" defer></script><script src="/worldwide-muslim-app/_expo/static/js/web/__common-5dcbeba3731df80a68edcceb22512798.js" defer></script><script src="/worldwide-muslim-app/_expo/static/js/web/entry-0fb1a71568f506249259ddf315bea4b0.js" defer></script>
+  <script src="/worldwide-muslim-app/_expo/static/js/web/__expo-metro-runtime-6e3724ee93cf01d4fc4eda69f1d718fc.js" defer></script><script src="/worldwide-muslim-app/_expo/static/js/web/__common-c3f2841d5aa34214e9f1d729680e9a94.js" defer></script><script src="/worldwide-muslim-app/_expo/static/js/web/entry-c623e9aff2dc4ac2c55879dbeb353578.js" defer></script>
 </body>
 </html>
