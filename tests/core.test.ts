@@ -1,3 +1,4 @@
+import { disturbed, follow, headingOf, magnetism, shortest } from '../src/lib/heading.ts';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -317,4 +318,23 @@ test('publication administrateur : le script du dépôt publie, refuse et retire
   assert.equal(await run('opened', 10, bodyOf({ clear: true })), 0);
   assert.deepEqual([JSON.parse(stored), said.length], [{}, 6]);
   server.close();
+});
+
+test('boussole : cap juste à plat, penché ou redressé, et lissage par le plus court chemin', () => {
+  const rad = Math.PI / 180;
+  for (const cap of [0, 45, 119, 180, 270, 359]) {
+    for (const tilt of [0, 20, 45, 60, 75, 89, 100]) assert.ok(Math.abs(shortest(headingOf(-cap * rad, tilt * rad, 0), cap)) < 0.01, `${cap}/${tilt}`);
+    // À plat, un téléphone penché sur le côté garde le cap de son bord supérieur.
+    assert.ok(Math.abs(shortest(headingOf(-cap * rad, 10 * rad, 25 * rad), cap)) < 0.01);
+  }
+  // Passage à la verticale : bêta redescend et alpha saute de 180° dans la convention des capteurs, mais le cap ne bouge pas.
+  assert.ok(Math.abs(shortest(headingOf(-(30 + 180) * rad, 85 * rad, Math.PI), 30)) < 0.01);
+  assert.equal(shortest(350, 10), 20);
+  assert.equal(shortest(10, 350), -20);
+  let a = 350;
+  for (let i = 0; i < 20; i++) a = follow(a, 10, 50, 110);
+  assert.ok(Math.abs(shortest(a, 10)) < 0.5);
+  const paris = magnetism(48.8566, 2.3522);
+  assert.ok(paris.declination > 0 && paris.declination < 4 && paris.strength > 46 && paris.strength < 51);
+  assert.ok(disturbed(90, paris.strength) && disturbed(20, paris.strength) && !disturbed(45, paris.strength));
 });

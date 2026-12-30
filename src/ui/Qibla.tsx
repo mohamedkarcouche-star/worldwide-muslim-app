@@ -1,5 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { shortest } from '../lib/heading';
 import { angleDelta, distanceToKaabaKm, qiblaBearing } from '../lib/prayer';
 import { useSettings } from '../lib/settings';
 import { useHeading } from '../lib/useHeading';
@@ -7,6 +9,7 @@ import type { Place } from '../lib/usePlace';
 import { Button } from './kit';
 import { DISPLAY, GARNET, GOLD, useColors } from './theme';
 
+const DIAL = { width: 232, height: 232, viewBox: '-116 -116 232 232' } as const;
 const FRINGE = Array.from({ length: 9 }, (_, i) => `M${-20 + i * 5} -44v-5M${-20 + i * 5} 44v5`).join('');
 /** Tapis de prière volant : sa niche pointe vers la qibla. */
 function Rug({ glow }: { glow: boolean }) {
@@ -23,15 +26,30 @@ function Rug({ glow }: { glow: boolean }) {
   );
 }
 
+/** Cadran tourné par le téléphone lui-même, sans tout redessiner ; il prend toujours le chemin le plus court. */
+function useSpin(degrees: number) {
+  const angle = useRef(degrees);
+  const spin = useRef(new Animated.Value(degrees)).current;
+  useEffect(() => {
+    angle.current += shortest(angle.current, degrees);
+    const move = Animated.timing(spin, { toValue: angle.current, duration: 90, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' });
+    move.start();
+    return () => move.stop();
+  }, [degrees, spin]);
+  return spin.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] });
+}
+
 export function Qibla({ place, focused }: { place: Place; focused: boolean }) {
   const c = useColors();
   const { t, settings } = useSettings();
-  const live = place.source !== 'city';
-  const { heading, request, denied } = useHeading(live && focused, place.latitude, place.longitude);
+  const { heading, missing, request, denied } = useHeading(focused, place.latitude, place.longitude);
   const bearing = qiblaBearing(place.latitude, place.longitude);
-  const dial = heading ? -heading.degrees : 0;
+  const spin = useSpin(heading ? -heading.degrees : 0);
+  const locked = useRef(false);
   const delta = heading ? Math.round(angleDelta(bearing, heading.degrees)) : null;
-  const facing = delta !== null && Math.abs(delta) <= 4;
+  // Une fois face à la qibla, un léger mouvement ne fait pas clignoter le message.
+  const facing = delta !== null && Math.abs(delta) <= (locked.current ? 6 : 4);
+  useEffect(() => { locked.current = facing; }, [facing]);
   const tint = facing ? c.accent : c.ink;
   const km = Math.round(distanceToKaabaKm(place.latitude, place.longitude)).toLocaleString(settings.lang);
   const main = delta === null ? t('fromNorth', { d: Math.round(bearing) })
@@ -40,11 +58,14 @@ export function Qibla({ place, focused }: { place: Place; focused: boolean }) {
   return (
     <View style={[s.wrap, { backgroundColor: c.card }]}>
       <Text accessibilityRole="header" style={[s.title, { color: c.ink }]}>{t('qibla')}</Text>
-      <Svg width={232} height={232} viewBox="-116 -116 232 232" accessibilityLabel={main}>
-        {/* Repère fixe : l'avant du téléphone */}
-        {heading && <Path d="M0 -98 L-7 -112 L7 -112 Z" fill={tint} />}
-        <Circle r={92} stroke={facing ? c.accent : c.line} strokeWidth={facing ? 4 : 2} fill="none" />
-        <G transform={`rotate(${dial})`}>
+      <View style={s.dial} accessible accessibilityLabel={main}>
+        <Svg {...DIAL} style={StyleSheet.absoluteFill}>
+          {/* Repère fixe : l'avant du téléphone */}
+          {heading && <Path d="M0 -98 L-7 -112 L7 -112 Z" fill={tint} />}
+          <Circle r={92} stroke={facing ? c.accent : c.line} strokeWidth={facing ? 4 : 2} fill="none" />
+        </Svg>
+        <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate: spin }] }]}>
+          <Svg {...DIAL}>
           {Array.from({ length: 24 }, (_, i) => (
             <Line key={i} x1={0} y1={-86} x2={0} y2={i % 6 ? -81 : -75} stroke={c.soft} strokeWidth={i % 6 ? 1 : 2} transform={`rotate(${i * 15})`} />
           ))}
@@ -55,13 +76,14 @@ export function Qibla({ place, focused }: { place: Place; focused: boolean }) {
             <Rect x={-13} y={-90} width={26} height={26} rx={2} fill="#17121F" stroke={GOLD} strokeWidth={1.500} />
             <Line x1={-12} y1={-81} x2={12} y2={-81} stroke={GOLD} strokeWidth={3.500} />
           </G>
-        </G>
-      </Svg>
+          </Svg>
+        </Animated.View>
+      </View>
       <Text accessibilityLiveRegion="polite" style={[s.main, { color: tint }]}>{main}</Text>
-      <Text style={[s.sub, { color: c.soft }]}>{t('toMakkah', { k: km })}</Text>
-      {live && request && <Button label={t('enableCompass')} onPress={request} />}
-      {live && denied && <Text style={[s.sub, { color: c.danger }]}>{t('compassDenied')}</Text>}
-      {live && !heading && !request && <Text style={[s.sub, { color: c.soft }]}>{t('noCompass')}</Text>}
+      <Text style={[s.sub, { color: c.soft }]}>{place.source === 'city' && place.city ? `${place.city} · ` : ''}{t('toMakkah', { k: km })}</Text>
+      {request && <Button label={t('enableCompass')} onPress={request} />}
+      {denied && <Text style={[s.sub, { color: c.danger }]}>{t('compassDenied')}</Text>}
+      {missing && !request && <Text style={[s.sub, { color: c.soft }]}>{t('noCompass')}</Text>}
       {heading && heading.accuracy <= 1 && <Text style={[s.sub, { color: c.danger }]}>{t('calibrate')}</Text>}
     </View>
   );
@@ -69,6 +91,7 @@ export function Qibla({ place, focused }: { place: Place; focused: boolean }) {
 const s = StyleSheet.create({
   wrap: { borderRadius: 24, padding: 20, alignItems: 'center', gap: 8 },
   title: { fontSize: 22, lineHeight: 32, fontFamily: DISPLAY },
+  dial: { width: 232, height: 232 },
   main: { fontSize: 20, fontWeight: '600', textAlign: 'center' },
   sub: { fontSize: 15, textAlign: 'center' },
 });

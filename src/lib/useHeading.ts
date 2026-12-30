@@ -1,26 +1,29 @@
 import * as Location from 'expo-location';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { magnetism, turn } from './heading';
+import { useSmoothHeading } from './useSmoothHeading';
 
 export interface Heading { degrees: number; accuracy: number }
 export interface Compass {
   heading: Heading | null;
+  /** Le téléphone ne donne aucune mesure. */
+  missing: boolean;
   /** Présent seulement si le navigateur attend un toucher pour autoriser la boussole. */
   request: (() => void) | null;
   denied: boolean;
 }
 
-/** Cap du téléphone par rapport au nord géographique (null si pas de boussole). */
-export function useHeading(enabled: boolean, _latitude: number, _longitude: number): Compass {
-  const [heading, setHeading] = useState<Heading | null>(null);
+/** iPhone : cap déjà stabilisé par le téléphone, par rapport au nord géographique. */
+export function useHeading(enabled: boolean, latitude: number, longitude: number): Compass {
+  const { heading, missing, push } = useSmoothHeading(enabled, 100);
   useEffect(() => {
     if (!enabled) return;
+    const { declination } = magnetism(latitude, longitude);
     let sub: Location.LocationSubscription | undefined;
     let cancelled = false;
-    Location.watchHeadingAsync((h) => {
-      const degrees = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
-      if (degrees >= 0) setHeading({ degrees, accuracy: h.accuracy });
-    }).then((s) => (cancelled ? s.remove() : (sub = s))).catch(() => {});
-    return () => { cancelled = true; sub?.remove(); setHeading(null); };
-  }, [enabled]);
-  return { heading, request: null, denied: false };
+    Location.watchHeadingAsync((h) => { if (h.magHeading >= 0) push(turn(h.magHeading + declination), h.accuracy); })
+      .then((s) => (cancelled ? s.remove() : (sub = s))).catch(() => {});
+    return () => { cancelled = true; sub?.remove(); };
+  }, [enabled, latitude, longitude, push]);
+  return { heading, missing, request: null, denied: false };
 }
