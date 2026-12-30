@@ -12,7 +12,7 @@ import { Icon } from '../../ui/Icon';
 import { Button, Signature } from '../../ui/kit';
 import { NewsCard } from '../../ui/NewsCard';
 import { Qibla } from '../../ui/Qibla';
-import { CityScene } from '../../ui/CityScene';
+import { CityScene, useAnimated } from '../../ui/CityScene';
 import { H, W } from '../../ui/sceneKit';
 import { Arcade, HangingLantern } from '../../ui/ornaments';
 import { PrayerRow } from '../../ui/PrayerRow';
@@ -27,6 +27,8 @@ export default function PrayerScreen() {
   const focused = useIsFocused();
   const { settings, t, rtl } = useSettings();
   const { place, error, loading, refresh, now, method, input, schedule, time, countdown } = useSchedule();
+  const minute = Math.floor(now.getTime() / 60_000);
+  const animated = useAnimated(minute) && focused;
   const [open, setOpen] = useState<PrayerName | null>(null);
   usePrayerAlerts(input, now);
   const row = { flexDirection: rtl ? 'row-reverse' : 'row' } as const;
@@ -62,9 +64,9 @@ export default function PrayerScreen() {
           </Text>
         )}
         <View style={{ width: scene, height: scene * (H / W), alignSelf: 'center' }}>
-          <CityScene minute={Math.floor(now.getTime() / 60_000)} times={schedule ? schedule.today : null} active={focused} scale={k} />
-          <HangingLantern chain={74 * k} side="left" active={focused} />
-          <HangingLantern chain={104 * k} side="right" active={focused} />
+          <CityScene minute={minute} times={schedule ? schedule.today : null} active={focused} scale={k} />
+          <HangingLantern chain={74 * k} side="left" active={animated} />
+          <HangingLantern chain={104 * k} side="right" active={animated} />
           <View style={[s.next, { height: 116 * k }]}>
             {schedule ? (
               <>

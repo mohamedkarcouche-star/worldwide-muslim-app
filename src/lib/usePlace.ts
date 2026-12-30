@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { CITIES } from './cities';
 
 export interface Place {
@@ -29,13 +29,30 @@ async function describe(latitude: number, longitude: number) {
   }
 }
 
+const within = <T,>(ms: number, work: Promise<T>) => Promise.race([work, new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+
+/** Dernière position connue du téléphone : immédiate, même à l'intérieur d'un bâtiment. */
+const lastKnown = () => (Platform.OS === 'web' ? Promise.resolve(null) : within(3000, Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000, requiredAccuracy: 5000 })).catch(() => null));
+
+/** Position GPS précise ; à défaut (sous un toit), celle du Wi-Fi et des antennes. */
+async function locate() {
+  try {
+    return await within(20_000, Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest }));
+  } catch (error) {
+    if (Platform.OS === 'web') throw error;
+    return within(15_000, Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+  }
+}
+
 export function usePlace(cityName: string | null) {
   const [place, setPlace] = useState<Place | null>(null);
   const [error, setError] = useState<PlaceError>(null);
   const [loading, setLoading] = useState(false);
   const run = useRef(0);
+  const asking = useRef(false);
 
-  const refresh = useCallback(async () => {
+  /** `ask` : peut afficher la demande d'autorisation du téléphone. */
+  const find = useCallback(async (ask: boolean) => {
     const id = ++run.current;
     const stale = () => id !== run.current;
     setError(null);
@@ -52,13 +69,20 @@ export function usePlace(cityName: string | null) {
       const cached = await AsyncStorage.getItem(KEY);
       if (stale()) return;
       if (cached) setPlace((p) => p ?? { ...JSON.parse(cached), source: 'cached' });
-      const perm = await Location.requestForegroundPermissionsAsync();
+      // Android met l'app en pause à chaque demande, même déjà accordée : ne demander que si nécessaire.
+      const web = Platform.OS === 'web'; // Safari ne dit pas toujours que la position est déjà accordée
+      let perm = await (web ? Location.requestForegroundPermissionsAsync() : Location.getForegroundPermissionsAsync());
       if (stale()) return;
+      if (!perm.granted && ask && !web) {
+        asking.current = true;
+        try { perm = await Location.requestForegroundPermissionsAsync(); } finally { asking.current = false; }
+        if (stale()) return;
+      }
       if (!perm.granted) return setError('denied');
-      const pos = await Promise.race([
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest }),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 20_000)),
-      ]);
+      const recent = await lastKnown();
+      if (stale()) return;
+      if (recent) setPlace((p) => p ?? { latitude: recent.coords.latitude, longitude: recent.coords.longitude, accuracy: recent.coords.accuracy, address: null, country: null, source: 'cached' });
+      const pos = await locate().catch((error) => { if (recent) return recent; throw error; });
       if (stale()) return;
       const { latitude, longitude, accuracy } = pos.coords;
       const base: Place = { latitude, longitude, accuracy, address: null, country: null, source: 'gps' };
@@ -74,17 +98,19 @@ export function usePlace(cityName: string | null) {
       if (!stale()) setLoading(false);
     }
   }, [cityName]);
+  const refresh = useCallback(() => find(true), [find]);
 
   useEffect(() => {
-    refresh();
+    find(true);
     // Actualise au retour dans l'app (voyage, autorisation accordée dans les réglages…).
     let previous = AppState.currentState;
     const sub = AppState.addEventListener('change', (s) => {
-      if (previous === 'background' && s === 'active') refresh();
+      // Fermer la demande d'autorisation ramène aussi dans l'app : ne pas la relancer.
+      if (previous === 'background' && s === 'active' && !asking.current) find(false);
       previous = s;
     });
     return () => { run.current++; sub.remove(); };
-  }, [refresh]);
+  }, [find]);
 
   return { place, error, loading, refresh };
 }

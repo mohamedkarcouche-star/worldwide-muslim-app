@@ -1,6 +1,6 @@
 import { useIsFocused } from 'expo-router';
 import { Platform } from 'react-native';
-import { useCreation } from '../lib/customScene';
+import { useCreation, type Creation } from '../lib/customScene';
 import { translateKey, type UiLang } from '../lib/i18n';
 import { sceneOfDay, type DrawnScene, type SceneId } from '../lib/scenes';
 import { useSettings } from '../lib/settings';
@@ -19,17 +19,25 @@ export function sceneName(scene: SceneId, lang: UiLang): string {
   return capitalName(scene, lang);
 }
 
-/** Le décor choisi (ou `scene`, s'il est imposé). */
-export function CityScene({ scene, ...props }: SceneProps & { scene?: SceneId }) {
+function useDrawn(minute: number, scene?: SceneId): DrawnScene | Creation {
   const { settings } = useSettings();
   const creation = useCreation();
+  const wanted = scene ?? settings.scene;
+  if (wanted === 'daily') return sceneOfDay(minute);
+  return wanted === 'custom' ? creation || 'algiers' : wanted;
+}
+/** Seule la baie d'Alger est animée ; les autres décors sont des images fixes. */
+export const useAnimated = (minute: number) => useDrawn(minute) === 'algiers';
+
+/** Le décor choisi (ou `scene`, s'il est imposé). */
+export function CityScene({ scene, ...props }: SceneProps & { scene?: SceneId }) {
+  const drawn = useDrawn(props.minute, scene);
   // Web : deux écrans superposés se partageraient leurs dégradés ; seul celui qu'on regarde dessine son décor.
   const focused = useIsFocused();
   if (Platform.OS === 'web' && !focused) return null;
-  const wanted = scene ?? settings.scene;
-  if (wanted === 'custom' && creation) return <CustomScene {...props} creation={creation} />;
-  const drawn: DrawnScene = wanted === 'daily' ? sceneOfDay(props.minute) : wanted === 'custom' ? 'algiers' : wanted;
   if (drawn === 'algiers') return <Algiers {...props} />;
-  if (drawn === 'madinah') return <Madinah {...props} />;
-  return <Skyline {...props} id={drawn} />;
+  const fixed = { ...props, active: false, still: true };
+  if (typeof drawn === 'object') return <CustomScene {...fixed} creation={drawn} />;
+  if (drawn === 'madinah') return <Madinah {...fixed} />;
+  return <Skyline {...fixed} id={drawn} />;
 }

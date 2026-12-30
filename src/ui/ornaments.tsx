@@ -1,3 +1,5 @@
+import { useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -73,13 +75,18 @@ export function Arcade() {
 /** Bandeau de titre bordé d'une arcade. */
 export function ArcadeHeader({ title, children }: { title: string; children?: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
   return (
     <View style={{ paddingTop: insets.top }}>
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} aria-hidden>
-        <Defs><LinearGradient id="night" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={NIGHT[0]} /><Stop offset="1" stopColor={NIGHT[1]} /></LinearGradient></Defs>
-        <Rect width="100%" height="100%" fill="url(#night)" />
-        {STARS.slice(0, 22).map((st, i) => <Circle key={i} cx={`${st.x}%`} cy={`${st.y}%`} r={st.r} fill="#fff" opacity={st.o} />)}
-      </Svg>
+      {focused && <StatusBar style="light" />}
+      {/* Dans un cadre à part : sur téléphone, « 100 % » ne compte pas la marge du haut. */}
+      <View style={StyleSheet.absoluteFill}>
+        <Svg width="100%" height="100%" aria-hidden>
+          <Defs><LinearGradient id="night" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={NIGHT[0]} /><Stop offset="1" stopColor={NIGHT[1]} /></LinearGradient></Defs>
+          <Rect width="100%" height="100%" fill="url(#night)" />
+          {STARS.slice(0, 22).map((st, i) => <Circle key={i} cx={`${st.x}%`} cy={`${st.y}%`} r={st.r} fill="#fff" opacity={st.o} />)}
+        </Svg>
+      </View>
       <View style={s.headRow}>
         <Text accessibilityRole="header" style={s.headTitle}>{title}</Text>
       </View>
